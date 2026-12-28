@@ -21,18 +21,18 @@ export const projects: Project[] = [
     link: "https://lifepilot-web.onrender.com",
   },
   {
-    slug: "wallet-portal",
-    title: "Wallet Operations Portal",
+    slug: "f1-chatbot",
+    title: "Formula 1 Chatbot",
     description:
-      "A take-home task: wallets with a permanent transaction record, where repeated or simultaneous requests can never corrupt a balance.",
+      "Ask it about Formula 1. It looks up the answer in Wikipedia articles and race results first, then replies and numbers its sources.",
     features:
-      "Row locks and database constraints protect every balance. A test fires ten simultaneous debits at a real PostgreSQL database.",
-    tech: ["nestjs", "postgresql", "nextjs", "typescript", "tailwind", "docker"],
-    category: "Finance & Accounting",
+      "Search by meaning with Gemini and pgvector in PostgreSQL, accounts, and daily message limits so nobody can use up the free quota.",
+    tech: ["ai", "gemini", "nextjs", "typescript", "postgresql", "tailwind"],
+    category: "AI & Machine Learning",
     featured: true,
-    github: "https://github.com/shuja990/badrgo-backend-engineer-task",
-    image: "/portfolio/wallet-portal.png",
-    link: null,
+    github: null,
+    image: "/portfolio/f1-chatbot.png",
+    link: "https://f1-rag-chatbot.vercel.app",
   },
   {
     slug: "resume-agent",
