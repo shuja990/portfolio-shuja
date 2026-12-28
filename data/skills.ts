@@ -73,7 +73,9 @@ export const skillCategories: SkillCategory[] = [
       "JavaScript (ES6+)",
       "TailwindCSS",
       "Shadcn/ui",
-      "Redux & Global State",
+      "Redux Toolkit",
+      "React Query",
+      "Mantine UI",
       "Material UI",
     ],
   },
@@ -87,6 +89,7 @@ export const skillCategories: SkillCategory[] = [
       "GraphQL (Apollo)",
       "WebSockets (Socket.io)",
       "RESTful API Design",
+      "Background Jobs & Queues",
     ],
   },
   {
