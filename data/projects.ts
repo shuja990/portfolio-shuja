@@ -7,20 +7,6 @@ import type { Project } from "./types"
  */
 export const projects: Project[] = [
   {
-    slug: "domquake",
-    title: "domquake",
-    description:
-      "A testing tool, published on npm, that makes everyday changes to a web page and shows which Playwright locators break or click the wrong element.",
-    features:
-      "Wraps an existing Playwright config with no test changes, suggests stronger locators, and has a playground that runs in the browser.",
-    tech: ["playwright", "javascript", "nodejs", "github-actions"],
-    category: "Business Tools & Productivity",
-    featured: true,
-    github: "https://github.com/shuja990/domquake",
-    image: "/portfolio/domquake.png",
-    link: "https://shuja990.github.io/domquake/",
-  },
-  {
     slug: "lifepilot",
     title: "LifePilot",
     description:
@@ -56,7 +42,20 @@ export const projects: Project[] = [
     features: "Built on the Claude Agent SDK with live progress in the browser and a CV score calculated by plain code.",
     tech: ["ai", "anthropic", "nextjs", "typescript", "docker"],
     category: "AI & Machine Learning",
+    featured: true,
     github: "https://github.com/shuja990/resume-generator",
+    image: "/portfolio/resume-agent.png",
+    link: null,
+  },
+  {
+    slug: "pr-review",
+    title: "PR Review",
+    description:
+      "Reads Bitbucket pull requests with Claude and leaves comments on the lines that need work.",
+    features: "Bitbucket sign-in, inline comments, review history with costs, and repeat reviews that skip unchanged files.",
+    tech: ["ai", "anthropic", "react", "nodejs", "express", "typescript"],
+    category: "Business Tools & Productivity",
+    github: "https://github.com/shuja990/pr-review-bot",
     image: null,
     link: null,
   },
@@ -73,16 +72,17 @@ export const projects: Project[] = [
     link: null,
   },
   {
-    slug: "pr-review",
-    title: "PR Review",
+    slug: "domquake",
+    title: "domquake",
     description:
-      "Reads Bitbucket pull requests with Claude and leaves comments on the lines that need work.",
-    features: "Bitbucket sign-in, inline comments, review history with costs, and repeat reviews that skip unchanged files.",
-    tech: ["ai", "anthropic", "react", "nodejs", "express", "typescript"],
+      "An npm package for developers that makes everyday changes to a web page and shows which Playwright locators break or click the wrong element.",
+    features:
+      "Wraps an existing Playwright config with no test changes, suggests stronger locators, and has a playground that runs in the browser.",
+    tech: ["playwright", "javascript", "nodejs", "github-actions"],
     category: "Business Tools & Productivity",
-    github: "https://github.com/shuja990/pr-review-bot",
-    image: null,
-    link: null,
+    github: "https://github.com/shuja990/domquake",
+    image: "/portfolio/domquake.png",
+    link: "https://shuja990.github.io/domquake/",
   },
   {
     slug: "financeflow",
