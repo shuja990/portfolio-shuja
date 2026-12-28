@@ -61,6 +61,18 @@ export const projects: Project[] = [
     link: null,
   },
   {
+    slug: "smartformbot",
+    title: "SmartFormBot",
+    description:
+      "Browser automation that reads long web forms, including questions that only appear after another answer.",
+    features: "Finds fields as they appear and handles conditional logic. New forms are described in JSON, so adding one takes no code.",
+    tech: ["playwright", "puppeteer", "nodejs"],
+    category: "Business Tools & Productivity",
+    github: null,
+    image: null,
+    link: null,
+  },
+  {
     slug: "pr-review",
     title: "PR Review",
     description:
