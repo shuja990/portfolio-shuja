@@ -1,26 +1,39 @@
 import type { ExperienceItem } from "./types"
 
-/** Work history — dates and bullets from the 2026 CV */
+/** Work history: dates and bullets from the 2026 CV */
 export const experiences: ExperienceItem[] = [
+  {
+    title: "Senior Product Engineer",
+    company: "Bitsol Technologies",
+    logo: "/images/logos/bitsol.png",
+    period: "Sep 2026 - Present",
+    bullets: [
+      "Build RAG bots and AI agents in Python and Node.js for US healthtech clients, including agent skills and plugins, integrated into healthcare SaaS products.",
+      "Deploy and run services on AWS (EC2, ECS) and build product features test-first using TDD, from technical design through release.",
+      "Lead technical discussions in client meetings: gathering requirements, presenting technical approaches, and answering architecture questions.",
+      "Own technical scoping and estimation for new client work, surfacing technical risks early.",
+    ],
+    skills: ["AI Agents", "RAG", "Python", "Node.js", "AWS", "TDD"],
+  },
   {
     title: "Technical Lead",
     company: "Ropstam Solutions Inc.",
     logo: "/images/logos/ropstam.png",
-    period: "Nov 2024 - Present",
+    period: "Dec 2024 - Aug 2026",
     bullets: [
-      "Define data models, API contracts, and service boundaries across multiple concurrent projects spanning MERN, Next.js, and mobile stacks.",
+      "Owned data models, API contracts, and service boundaries across multiple concurrent projects spanning MERN, Next.js, and mobile stacks.",
       "Introduced Redis caching on high-read endpoints, reducing average response times on read-heavy features.",
-      "Handle production incidents end-to-end: root cause analysis, fix deployment, and follow-up safeguards to prevent recurrence.",
-      "Build critical features personally: Stripe payment flows, OpenAI/LLM integrations, and complex multi-step workflows.",
-      "Mentor engineers through code reviews and pair programming; authored internal standards covering API design, Git workflows, and security practices.",
+      "Handled production incidents end-to-end: root cause analysis, fix deployment, and follow-up safeguards to prevent recurrence.",
+      "Built critical features personally: Stripe payment flows, OpenAI/LLM integrations, and complex multi-step workflows.",
+      "Mentored engineers through code reviews and pair programming; authored internal standards covering API design, Git workflows, and security practices.",
     ],
     skills: ["System Architecture", "Team Leadership", "Redis Caching", "Incident Response", "Code Reviews"],
   },
   {
-    title: "Team Lead – MERN Stack",
+    title: "Team Lead, MERN Stack",
     company: "Ropstam Solutions Inc.",
     logo: "/images/logos/ropstam.png",
-    period: "Jul 2023 - Nov 2024",
+    period: "Jun 2023 - Nov 2024",
     bullets: [
       "Led a MERN development team while staying majority hands-on, alongside sprint planning and PR reviews.",
       "Built RAG pipelines using LangChain and FAISS/Pinecone for document Q&A; introduced prompt-level caching that cut OpenAI API costs.",

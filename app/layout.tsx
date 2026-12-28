@@ -118,7 +118,7 @@ export default function RootLayout({
               jobTitle: site.role,
               worksFor: {
                 "@type": "Organization",
-                name: "Ropstam Solutions Inc.",
+                name: "Bitsol Technologies",
               },
               sameAs: [site.socials.github, site.socials.linkedin, site.socials.twitter],
               description: site.seo.description,
