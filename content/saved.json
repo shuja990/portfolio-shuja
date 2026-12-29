@@ -1,0 +1,323 @@
+{
+ "date": "29 December 2026",
+ "answers": [
+  {
+   "question": "Has Shuja worked with payments?",
+   "events": [
+    {
+     "at": 550,
+     "e": {
+      "type": "search",
+      "query": "Has Shuja worked with payments?",
+      "by": "meaning",
+      "ms": 412,
+      "hits": [
+       {
+        "n": 1,
+        "id": "stripe",
+        "score": 0.832
+       },
+       {
+        "n": 2,
+        "id": "freelance",
+        "score": 0.787
+       },
+       {
+        "n": 3,
+        "id": "nda",
+        "score": 0.787
+       },
+       {
+        "n": 4,
+        "id": "who",
+        "score": 0.781
+       },
+       {
+        "n": 5,
+        "id": "paypal",
+        "score": 0.781
+       },
+       {
+        "n": 6,
+        "id": "idempotency",
+        "score": 0.772
+       }
+      ]
+     }
+    },
+    {
+     "at": 1000,
+     "e": {
+      "type": "model",
+      "name": "openai/gpt-6-luna",
+      "maker": "OpenAI",
+      "ok": true,
+      "ms": 455
+     }
+    },
+    {
+     "at": 1000,
+     "e": {
+      "type": "text",
+      "text": "Yes."
+     }
+    },
+    {
+     "at": 1088,
+     "e": {
+      "type": "text",
+      "text": " Shuja has built Stripe payment flows, including subscriptions, webhooks and Connect. [1] They"
+     }
+    },
+    {
+     "at": 1208,
+     "e": {
+      "type": "text",
+      "text": " also connected Stripe and PayPal for subscriptions that start, renew and end correctly. [5]"
+     }
+    },
+    {
+     "at": 1289,
+     "e": {
+      "type": "end",
+      "ms": 1156,
+      "tokens": {
+       "in": 921,
+       "out": 45
+      },
+      "usd": 0.00011460000000000001,
+      "left": null
+     }
+    }
+   ]
+  },
+  {
+   "question": "Show me a project with many AI agents",
+   "events": [
+    {
+     "at": 382,
+     "e": {
+      "type": "search",
+      "query": "Show me a project with many AI agents",
+      "by": "meaning",
+      "ms": 368,
+      "hits": [
+       {
+        "n": 1,
+        "id": "multi-agent",
+        "score": 0.726
+       },
+       {
+        "n": 2,
+        "id": "approval",
+        "score": 0.68
+       },
+       {
+        "n": 3,
+        "id": "threejs",
+        "score": 0.673
+       },
+       {
+        "n": 4,
+        "id": "p-lifepilot",
+        "score": 0.673
+       },
+       {
+        "n": 5,
+        "id": "bitsol-agents",
+        "score": 0.665
+       },
+       {
+        "n": 6,
+        "id": "budget-limits",
+        "score": 0.662
+       }
+      ]
+     }
+    },
+    {
+     "at": 830,
+     "e": {
+      "type": "model",
+      "name": "openai/gpt-6-luna",
+      "maker": "OpenAI",
+      "ok": true,
+      "ms": 449
+     }
+    },
+    {
+     "at": 900,
+     "e": {
+      "type": "tools",
+      "names": [
+       "show_project"
+      ],
+      "ms": 885
+     }
+    },
+    {
+     "at": 900,
+     "e": {
+      "type": "show",
+      "project": "lifepilot"
+     }
+    },
+    {
+     "at": 1616,
+     "e": {
+      "type": "model",
+      "name": "openai/gpt-6-luna",
+      "maker": "OpenAI",
+      "ok": true,
+      "ms": 718
+     }
+    },
+    {
+     "at": 1732,
+     "e": {
+      "type": "text",
+      "text": "Take a look at LifePilot. It uses several AI agents: four researchers work at"
+     }
+    },
+    {
+     "at": 1850,
+     "e": {
+      "type": "text",
+      "text": " once, while other agents recommend options, set a budget, make"
+     }
+    },
+    {
+     "at": 1950,
+     "e": {
+      "type": "text",
+      "text": " a plan and check it. [1] LifePilot is built with Google ADK, TypeScript, Hono, Next.js and Postgres. ["
+     }
+    },
+    {
+     "at": 2052,
+     "e": {
+      "type": "text",
+      "text": "4]"
+     }
+    },
+    {
+     "at": 2078,
+     "e": {
+      "type": "end",
+      "ms": 2066,
+      "tokens": {
+       "in": 2087,
+       "out": 122
+      },
+      "usd": 0.0002697,
+      "left": null
+     }
+    }
+   ]
+  },
+  {
+   "question": "Write to Shuja that I want to talk about a job",
+   "events": [
+    {
+     "at": 274,
+     "e": {
+      "type": "search",
+      "query": "Write to Shuja that I want to talk about a job",
+      "by": "meaning",
+      "ms": 259,
+      "hits": [
+       {
+        "n": 1,
+        "id": "contact",
+        "score": 0.814
+       },
+       {
+        "n": 2,
+        "id": "m-email",
+        "score": 0.799
+       },
+       {
+        "n": 3,
+        "id": "bitsol-clients",
+        "score": 0.742
+       },
+       {
+        "n": 4,
+        "id": "p-booking",
+        "score": 0.727
+       },
+       {
+        "n": 5,
+        "id": "nda",
+        "score": 0.726
+       },
+       {
+        "n": 6,
+        "id": "mobile",
+        "score": 0.725
+       }
+      ]
+     }
+    },
+    {
+     "at": 821,
+     "e": {
+      "type": "model",
+      "name": "openai/gpt-6-luna",
+      "maker": "OpenAI",
+      "ok": true,
+      "ms": 548
+     }
+    },
+    {
+     "at": 1094,
+     "e": {
+      "type": "tools",
+      "names": [
+       "write_email"
+      ],
+      "ms": 1080
+     }
+    },
+    {
+     "at": 1094,
+     "e": {
+      "type": "email",
+      "subject": "Job opportunity",
+      "message": "Hi Shuja,\n\nI’d like to talk with you about a job opportunity. Please let me know when you’re available.\n\nBest,\n[Your name]"
+     }
+    },
+    {
+     "at": 1749,
+     "e": {
+      "type": "model",
+      "name": "openai/gpt-6-luna",
+      "maker": "OpenAI",
+      "ok": true,
+      "ms": 657
+     }
+    },
+    {
+     "at": 1749,
+     "e": {
+      "type": "text",
+      "text": "You can change the draft, and it will only be sent if you press “Yes, send it.”"
+     }
+    },
+    {
+     "at": 1814,
+     "e": {
+      "type": "end",
+      "ms": 1801,
+      "tokens": {
+       "in": 1985,
+       "out": 83
+      },
+      "usd": 0.00024,
+      "left": null
+     }
+    }
+   ]
+  }
+ ]
+}
