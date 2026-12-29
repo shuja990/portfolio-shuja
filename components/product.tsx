@@ -34,7 +34,7 @@ export function Product({ name, alt, video }: { name: string; alt: string; video
             else void v?.play()
           }}>{playing ? "Pause the recording" : "Play the recording"}</button>
         </>
-      ) : <Image src={`/work/${name}.webp`} alt={alt} width={1280} height={800} sizes="(max-width: 899px) 92vw, 60vw" />}
+      ) : <Image src={`/work/${name}.webp`} alt={alt} width={1600} height={1000} sizes="(max-width: 899px) 92vw, 60vw" />}
     </div>
   )
 }

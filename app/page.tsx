@@ -101,7 +101,7 @@ export default function Page() {
               {row.map(([file, name, what, url]) => (
                 <li key={file}>
                   <a href={url}>
-                    <Image src={`/work/${file}.webp`} alt="" width={880} height={550} sizes="(max-width: 899px) 74vw, 34vw" />
+                    <Image src={`/work/${file}.webp`} alt="" width={1600} height={1000} sizes="(max-width: 899px) 74vw, 34vw" />
                     <strong>{name}</strong>
                     <span>{what}</span>
                   </a>

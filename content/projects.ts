@@ -23,7 +23,7 @@ export const work: Work[] = [
     ],
     stack: "Google ADK, TypeScript, Hono, Next.js, Postgres. Switches between Gemini, Groq, DeepSeek and OpenRouter when one fails.",
     links: [["Open LifePilot", "https://lifepilot-web.onrender.com"], ["Code", "https://github.com/shuja990/lifepilot-multiagent"]],
-    alt: "LifePilot answers two questions in a chat. It shows which agent takes over and which tool it uses.",
+    alt: "LifePilot asks what you are trying to do. Plan a weekend in Lisbon under €400 is typed in.",
   },
   {
     id: "f1", name: "Formula\u00a01 chatbot", line: "RAG over race results and Wikipedia",
@@ -59,7 +59,7 @@ export const work: Work[] = [
     ],
     stack: "Claude Agent SDK, Next.js, TypeScript, Docker.",
     links: [["Code", "https://github.com/shuja990/resume-generator"]],
-    alt: "The Resume Agent asks what it should do and takes career details, a job description or an existing CV.",
+    alt: "The Resume Agent asks what it should do and takes career details, a job description or an existing CV. It shows how much was spent today.",
   },
 ]
 

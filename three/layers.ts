@@ -33,6 +33,10 @@ const FAR = 10
 /** The colour of a layer seen from the side. */
 const EDGES = { paper: "#cfd6d9", ink: "#4a3039", red: "#a5190b", steel: "#87959b" }
 
+/** The prints have a little more detail than the screen can show, so that text stays sharp. */
+const DETAIL = 1600 / W
+const DETAIL_PHONE = 1.25
+
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -77,7 +81,8 @@ export class Layers {
 
   constructor(private canvas: HTMLCanvasElement, private calm: boolean) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    // Turned text needs more pixels than flat text, also on an ordinary screen.
+    this.renderer.setPixelRatio(clamp(devicePixelRatio, 1.5, 2))
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
@@ -98,6 +103,10 @@ export class Layers {
     const steel = new THREE.MeshLambertMaterial({ color: "#d5dbdd" })
     for (let i = 0; i < MOST; i++) {
       const [face, body] = [new THREE.MeshLambertMaterial(), new THREE.MeshLambertMaterial()]
+      // Takes the sharper of the two picture sizes the graphics chip would mix.
+      face.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )", "texture2D( map, vMapUv, -0.7 )"))
+      }
       const group = new THREE.Group()
       const [a, b] = [new THREE.Mesh(front, face), new THREE.Mesh(back, body)]
       a.receiveShadow = b.castShadow = true
@@ -153,11 +162,12 @@ export class Layers {
     const took = time - this.last
     const dt = clamp(took / 1000, 0.001, 0.05)
     this.last = time
-    // A weak graphics chip gets fewer pixels.
-    this.slow = took > 45 ? this.slow + 1 : Math.max(0, this.slow - 1)
-    if (this.slow > 25 && this.renderer.getPixelRatio() > 1) {
+    // A weak graphics chip gets fewer pixels, but never so few that text gets blurred.
+    this.slow = took > 45 ? this.slow + 1 : Math.max(0, this.slow - 3)
+    const least = devicePixelRatio > 1 ? 1.5 : 1
+    if (this.slow > 60 && this.renderer.getPixelRatio() > least) {
       this.slow = 0
-      this.renderer.setPixelRatio(1)
+      this.renderer.setPixelRatio(least)
       this.renderer.setSize(this.size.w, this.size.h, false)
     }
     const seen = this.draw(dt)
@@ -333,7 +343,7 @@ export class Layers {
       APPS[app].forEach((_, i) => this.print(app, i))
       // Only the last few products stay in the memory of the graphics chip.
       const old = [...this.prints].sort((x, y) => x[1].used - y[1].used).filter(([k]) => k !== app)
-      while (old.length > 3) {
+      while (old.length > 2) {
         const [name, gone] = old.shift()!
         gone.list.forEach((t) => t.dispose())
         this.prints.delete(name)
@@ -355,8 +365,12 @@ export class Layers {
   }
   private paper() {
     const c = document.createElement("canvas")
-    c.width = W
-    c.height = H
+    const detail = this.size.w < 900 ? DETAIL_PHONE : DETAIL
+    c.width = W * detail
+    c.height = H * detail
+    const pen = c.getContext("2d")!
+    pen.scale(detail, detail)
+    pen.imageSmoothingQuality = "high"
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
