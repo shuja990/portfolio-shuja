@@ -17,8 +17,11 @@ const cv = "/resume.pdf"
 export const pieces: Piece[] = [
   // About
   { id: "who", group: "about", title: "Who Shuja is", url: cv, text: "Shuja Ali is a senior full-stack engineer who builds AI agents, RAG chatbots and web apps. Shuja has more than six years of experience in health, finance, SaaS and AI products, and lives in Islamabad, Pakistan." },
-  { id: "now", group: "about", title: "Current job", url: cv, text: "Since September 2026 Shuja is a Senior Product Engineer at Bitsol Technologies in Islamabad, building RAG bots and AI agents for US healthcare technology companies." },
+  { id: "now", group: "about", title: "Current job", url: cv, text: "Since September 2026 Shuja is a Senior Product Engineer at Bitsol Technologies in Islamabad. The work is mostly on healthcare products: RAG chatbots, AI agents and mobile apps for US healthcare technology companies." },
   { id: "contact", group: "about", title: "How to reach Shuja", text: "Email is the quickest way to reach Shuja: shujaali1234@gmail.com. Shuja is also on LinkedIn at linkedin.com/in/shujaali7 and on GitHub as shuja990. The agent on this site can write the email for you." },
+  { id: "open-to", group: "about", title: "What Shuja is open to", text: "Shuja is open to full-time jobs and to freelance work, remote or in an office, for companies in any country. Shuja can adjust to the client's or the team's time zone. Moving to another country is something to talk about by email." },
+  { id: "start", group: "about", title: "When Shuja can start", text: "Shuja can take on freelance work now, next to the current job. For a new full-time job the notice period is two weeks to 30 days." },
+  { id: "salary", group: "about", title: "Salary and rates", text: "Salary expectations and freelance rates are not on this site. Please ask Shuja by email." },
   { id: "education", group: "about", title: "Degree", url: cv, text: "Shuja has a BSc in Software Engineering from COMSATS University Islamabad, 2018 to 2022." },
   { id: "certificates", group: "about", title: "Certificates", url: cv, text: "Certificates: Python for Data Engineering and Python for Applied Data Science from Coursera, and the Complete Web Developer Bootcamp from Udemy." },
   { id: "stack", group: "about", title: "Main tools", url: cv, text: "Shuja's main stack is TypeScript, Node.js, React and Next.js, with PostgreSQL or MongoDB, Redis and AWS. For AI work: Python, the Gemini, OpenAI and Claude APIs, LangChain and vector databases." },
@@ -26,6 +29,7 @@ export const pieces: Piece[] = [
 
   // Jobs
   { id: "bitsol-agents", group: "work", title: "AI agents at Bitsol", url: cv, text: "At Bitsol, Shuja builds RAG bots and AI agents in Python and Node.js for US healthcare technology clients. This includes agent skills and plugins that give an agent new abilities, built into the clients' healthcare products." },
+  { id: "bitsol-mobile", group: "work", title: "Mobile apps at Bitsol", text: "At Bitsol, Shuja also develops mobile apps with React Native, mostly for healthcare products." },
   { id: "bitsol-aws", group: "work", title: "Running services at Bitsol", url: cv, text: "At Bitsol, Shuja deploys and runs services on AWS with EC2 and ECS, and writes product features test first, from the technical design to the release." },
   { id: "bitsol-clients", group: "work", title: "Leading client meetings", url: cv, text: "Shuja leads the technical side of client meetings at Bitsol: finding out what the client needs, presenting an approach and answering architecture questions." },
   { id: "bitsol-scope", group: "work", title: "Scoping new work", url: cv, text: "Shuja owns technical scoping and estimates for new client work: breaking requirements into pieces, pointing out technical risks early and working out how long it will take." },
@@ -68,7 +72,7 @@ export const pieces: Piece[] = [
   { id: "react", group: "frontend", title: "React and Next.js", url: cv, text: "Shuja builds frontends with React and Next.js, including the App Router, server rendering and static pages, with Redux Toolkit, React Query, Tailwind CSS, shadcn/ui and Mantine." },
   { id: "typescript", group: "frontend", title: "TypeScript", url: cv, text: "Shuja moved whole JavaScript codebases to TypeScript with strict types between the frontend and the API. LifePilot, the Resume Agent, PR Review and the Formula 1 chatbot are all written in TypeScript." },
   { id: "threejs", group: "frontend", title: "3D with three.js", text: "The 3D products on this page are drawn with three.js. Each one shows a real screen that opens up into the parts behind it: agents, search, checks and data." },
-  { id: "mobile", group: "frontend", title: "Mobile apps", url: cv, text: "React Native is working knowledge for Shuja. As technical lead, Shuja owned the architecture of projects that included mobile apps." },
+  { id: "mobile", group: "frontend", title: "Mobile apps", url: cv, text: "Shuja develops mobile apps with React Native in the current job at Bitsol. Earlier, as technical lead at Ropstam, Shuja owned the architecture of projects that included mobile apps." },
   { id: "testing", group: "frontend", title: "Testing", url: cv, text: "Shuja writes tests first at Bitsol (TDD) and uses Jest, Playwright, Puppeteer and Postman. Shuja also published domquake, a testing tool for other developers." },
 
   // Payments
@@ -104,7 +108,7 @@ export const pieces: Piece[] = [
 
   // This site
   { id: "m-how", group: "site", title: "How this site answers", text: "Your question goes to an AI agent on the server. The agent picks tools, searches Shuja's work by meaning, reads what it found and writes an answer with numbered sources. The 3D picture next to the question shows those real steps: the screen, the server checks, the AI model and the notes it found." },
-  { id: "m-pins", group: "site", title: "What the notes are", text: "The agent has 76 short notes about Shuja's work, taken from the CV and public projects. The search compares the meaning of a question with the meaning of every note and gives the closest ones to the AI model." },
+  { id: "m-pins", group: "site", title: "What the notes are", text: "The agent has 80 short notes about Shuja's work, taken from the CV, public projects and Shuja's own answers. The search compares the meaning of a question with the meaning of every note and gives the closest ones to the AI model." },
   { id: "m-fail", group: "site", title: "What happens when it breaks", text: "If the first AI model fails, or is slow to start, a model from another company takes over. If the search by meaning is too slow, it searches by words. If all AI is off, it shows the matching texts without an answer." },
   { id: "m-email", group: "site", title: "What it may do", text: "The agent on this site can write an email to Shuja, but it cannot send it. Only the visitor can, by pressing Yes, send it." },
   { id: "m-code", group: "site", title: "The code of this site", url: `${gh}/portfolio-shuja`, text: "The code of this site is public on GitHub in shuja990/portfolio-shuja. It uses Next.js, TypeScript, three.js, and AI models from OpenAI, Anthropic and Google, and runs on Vercel." },

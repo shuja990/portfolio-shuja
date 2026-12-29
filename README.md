@@ -5,7 +5,7 @@ The site at [shuja-ali.vercel.app](https://shuja-ali.vercel.app). Visitors can a
 ## How an answer is made
 
 1. The question goes to `app/api/ask`. It checks the limits first.
-2. The agent searches 76 short notes from my CV and public projects by meaning (256-number embeddings). After 1.8 seconds without an answer, a word search takes over.
+2. The agent searches 80 short notes from my CV, my public projects and my own answers by meaning (256-number embeddings). After 1.8 seconds without an answer, a word search takes over.
 3. A model writes the answer with numbered sources. If it has not started after 2.5 seconds, a model from another company starts too.
 4. The agent can compare a job ad with the CV (plain code decides what matches), point to a project, or write an email. Only the visitor can send that email.
 

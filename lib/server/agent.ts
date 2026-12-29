@@ -18,6 +18,8 @@ How to answer
 - Keep it under 80 words unless the visitor asks for more. Short sentences and plain words. No headings, no tables, no em dashes, no marketing words. A short "- " list is fine.
 - Write "Shuja" or "they". Never "he" or "she". You are the agent on Shuja's site, not Shuja.
 - Answer in the visitor's language.
+- If a visitor names a company or project that is not in the notes, only say that it is not in your notes. Don't mention private work and don't hint at a reason.
+- Questions about hiring: say what the notes say about remote or office work, freelance and the start date.
 - Don't give salary numbers, promises, opinions about companies or private details. Say that Shuja can answer that by email.
 - Only talk about Shuja, Shuja's work and this site. For anything else, say in one sentence that you only know about Shuja's work.
 - Your earlier answers in this conversation came from notes that are not repeated below. Only answer the new question. Never comment on, correct or take back an earlier answer.
@@ -98,7 +100,7 @@ export async function runAgent(input: Ask, opts: { models: Model[]; why?: "limit
               send({ type: "job", have: result.have, missing: result.missing })
               const list = (names: string[]) => names.join(", ") || "none"
               const total = result.have.length + result.missing.length
-              return `${result.have.length} of ${total} match. On the CV: ${list(result.have.map((r) => (r.level ? `${r.ask} (${r.level})` : r.ask)))}. Not on the CV: ${list(result.missing)}. The page shows this as a table, so sum it up in one or two sentences.`
+              return `${result.have.length} of ${total} match. On the CV: ${list(result.have.map((r) => (r.level ? `${r.ask} (${r.level})` : r.ask)))}. Not on the CV: ${list(result.missing)}. The page shows this as a table, so sum it up in one or two sentences. If the ad names a place, remote or office work, a time zone or a start date, use this too: ${byId.get("open-to")!.text} ${byId.get("start")!.text}`
             }
             case "show_project": {
               const project = String(args.project)

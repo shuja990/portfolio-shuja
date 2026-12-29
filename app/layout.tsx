@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   description: site.description,
   authors: [{ name: site.name, url: site.github }],
   alternates: { canonical: "/" },
-  // Copies on other addresses stay out of the search results.
-  robots: process.env.VERCEL ? { index: false } : undefined,
+  // Test copies stay out of the search results.
+  robots: process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production" ? { index: false } : undefined,
   openGraph: { type: "website", url: "/", title: site.title, description: site.description, siteName: site.name },
   twitter: { card: "summary_large_image", title: site.title, description: site.description },
 }
