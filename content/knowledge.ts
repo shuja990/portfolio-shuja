@@ -1,10 +1,10 @@
 /**
- * Everything the machine knows. One entry is one pin on its board.
+ * Everything the agent knows about Shuja, in short notes.
  * Facts come from the CV and from public READMEs. Work under NDA is not here,
- * so the machine cannot leak it.
+ * so the agent cannot leak it.
  */
 export type Piece = { id: string; group: Group; title: string; text: string; url?: string; project?: string }
-export type Group = "about" | "work" | "ai" | "backend" | "frontend" | "payments" | "cloud" | "projects" | "machine"
+export type Group = "about" | "work" | "ai" | "backend" | "frontend" | "payments" | "cloud" | "projects" | "site"
 
 const gh = "https://github.com/shuja990"
 const lifepilot = `${gh}/lifepilot-multiagent`
@@ -18,7 +18,7 @@ export const pieces: Piece[] = [
   // About
   { id: "who", group: "about", title: "Who Shuja is", url: cv, text: "Shuja Ali is a senior full-stack engineer who builds AI agents, RAG chatbots and web apps. Shuja has more than six years of experience in health, finance, SaaS and AI products, and lives in Islamabad, Pakistan." },
   { id: "now", group: "about", title: "Current job", url: cv, text: "Since September 2026 Shuja is a Senior Product Engineer at Bitsol Technologies in Islamabad, building RAG bots and AI agents for US healthcare technology companies." },
-  { id: "contact", group: "about", title: "How to reach Shuja", text: "Email is the quickest way to reach Shuja: shujaali1234@gmail.com. Shuja is also on LinkedIn at linkedin.com/in/shujaali7 and on GitHub as shuja990. This machine can write the email for you." },
+  { id: "contact", group: "about", title: "How to reach Shuja", text: "Email is the quickest way to reach Shuja: shujaali1234@gmail.com. Shuja is also on LinkedIn at linkedin.com/in/shujaali7 and on GitHub as shuja990. The agent on this site can write the email for you." },
   { id: "education", group: "about", title: "Degree", url: cv, text: "Shuja has a BSc in Software Engineering from COMSATS University Islamabad, 2018 to 2022." },
   { id: "certificates", group: "about", title: "Certificates", url: cv, text: "Certificates: Python for Data Engineering and Python for Applied Data Science from Coursera, and the Complete Web Developer Bootcamp from Udemy." },
   { id: "stack", group: "about", title: "Main tools", url: cv, text: "Shuja's main stack is TypeScript, Node.js, React and Next.js, with PostgreSQL or MongoDB, Redis and AWS. For AI work: Python, the Gemini, OpenAI and Claude APIs, LangChain and vector databases." },
@@ -67,7 +67,7 @@ export const pieces: Piece[] = [
   // Frontend
   { id: "react", group: "frontend", title: "React and Next.js", url: cv, text: "Shuja builds frontends with React and Next.js, including the App Router, server rendering and static pages, with Redux Toolkit, React Query, Tailwind CSS, shadcn/ui and Mantine." },
   { id: "typescript", group: "frontend", title: "TypeScript", url: cv, text: "Shuja moved whole JavaScript codebases to TypeScript with strict types between the frontend and the API. LifePilot, the Resume Agent, PR Review and the Formula 1 chatbot are all written in TypeScript." },
-  { id: "threejs", group: "frontend", title: "3D with three.js", text: "The steel machine on this page is drawn with three.js. Its red ball follows real events from the server: it waits when the search waits and takes another track when a model fails." },
+  { id: "threejs", group: "frontend", title: "3D with three.js", text: "The 3D products on this page are drawn with three.js. Each one shows a real screen that opens up into the parts behind it: agents, search, checks and data." },
   { id: "mobile", group: "frontend", title: "Mobile apps", url: cv, text: "React Native is working knowledge for Shuja. As technical lead, Shuja owned the architecture of projects that included mobile apps." },
   { id: "testing", group: "frontend", title: "Testing", url: cv, text: "Shuja writes tests first at Bitsol (TDD) and uses Jest, Playwright, Puppeteer and Postman. Shuja also published domquake, a testing tool for other developers." },
 
@@ -100,14 +100,14 @@ export const pieces: Piece[] = [
   { id: "p-booking", group: "projects", title: "Booking systems", text: "Shuja has built several booking systems: water sports tours for Kelly's Watersports in Jamaica, conference rooms for a university, technicians for TechHireHub and a doctor appointment app with text messages." },
   { id: "p-sites", group: "projects", title: "Websites for organisations", text: "Shuja has built websites for organisations including the Caribbean Research Institute, the Jamaican American Youth Alliance, the Caribbean Restaurant Association and Midalta Innovation." },
   { id: "p-shops", group: "projects", title: "Online shops", url: "https://glam-shackk.vercel.app/", text: "Shuja has built online shops with product categories, carts and payments, such as Glam Shack with Next.js, Node.js, Express and MongoDB." },
-  { id: "nda", group: "projects", title: "Private work", text: "Much of Shuja's work for employers and clients is private, so it is not shown here. This machine only knows the CV and public projects." },
+  { id: "nda", group: "projects", title: "Private work", text: "Much of Shuja's work for employers and clients is private, so it is not shown here. The agent on this site only knows the CV and public projects." },
 
-  // This machine
-  { id: "m-how", group: "machine", title: "How this machine works", text: "Your question goes to an AI agent on the server. The agent picks tools, searches Shuja's work by meaning, reads what it found and writes an answer with numbered sources. The red ball on the page moves when those real steps happen." },
-  { id: "m-pins", group: "machine", title: "What the pins are", text: "Every pin on the board is one short text about Shuja's work. Pins with a similar meaning stand close together. The positions come from the same numbers that the search uses." },
-  { id: "m-fail", group: "machine", title: "What happens when it breaks", text: "If the first AI model fails, or is slow to start, a model from another company takes over. If the search by meaning is too slow, it searches by words. If all AI is off, it shows the matching texts without an answer." },
-  { id: "m-email", group: "machine", title: "What it may do", text: "This machine can write an email to Shuja, but it cannot send it. Only the visitor can, by pressing Yes, send it." },
-  { id: "m-code", group: "machine", title: "The code of this site", url: `${gh}/portfolio-shuja`, text: "The code of this site is public on GitHub in shuja990/portfolio-shuja. It uses Next.js, TypeScript, three.js, and AI models from OpenAI, Anthropic and Google, and runs on Netlify." },
+  // This site
+  { id: "m-how", group: "site", title: "How this site answers", text: "Your question goes to an AI agent on the server. The agent picks tools, searches Shuja's work by meaning, reads what it found and writes an answer with numbered sources. The 3D picture next to the question shows those real steps: the screen, the server checks, the AI model and the notes it found." },
+  { id: "m-pins", group: "site", title: "What the notes are", text: "The agent has 76 short notes about Shuja's work, taken from the CV and public projects. The search compares the meaning of a question with the meaning of every note and gives the closest ones to the AI model." },
+  { id: "m-fail", group: "site", title: "What happens when it breaks", text: "If the first AI model fails, or is slow to start, a model from another company takes over. If the search by meaning is too slow, it searches by words. If all AI is off, it shows the matching texts without an answer." },
+  { id: "m-email", group: "site", title: "What it may do", text: "The agent on this site can write an email to Shuja, but it cannot send it. Only the visitor can, by pressing Yes, send it." },
+  { id: "m-code", group: "site", title: "The code of this site", url: `${gh}/portfolio-shuja`, text: "The code of this site is public on GitHub in shuja990/portfolio-shuja. It uses Next.js, TypeScript, three.js, and AI models from OpenAI, Anthropic and Google, and runs on Vercel." },
 ]
 
 export const byId = new Map(pieces.map((p) => [p.id, p]))

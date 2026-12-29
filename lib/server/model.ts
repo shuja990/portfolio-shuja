@@ -10,7 +10,7 @@ const SERVICES = {
 
 /**
  * Tried in this order: three companies, so one of them being down does not stop
- * the machine. scripts/compare-models.mts shows how they were picked.
+ * the answers. scripts/compare-models.mts shows how they were picked.
  */
 const ALL: Model[] = [
   { name: "openai/gpt-6-luna", maker: "OpenAI", from: "openrouter", price: [0.1, 0.5] },

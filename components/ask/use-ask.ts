@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import savedAnswers from "@/content/saved.json"
 import type { Ask, MachineEvent } from "@/lib/events"
-import type { Machine } from "@/three/machine"
+import { tell } from "@/lib/live"
 
 export type Timed = { at: number; e: MachineEvent }
 export type Turn = {
@@ -11,7 +11,7 @@ export type Turn = {
   /** "example" is on the page from the start, "saved" replaces a live answer that was not possible. */
   from: "live" | "saved" | "example"
   events: Timed[]
-  /** The answer is shown when the marble reaches the tray. */
+  /** The first words are there. */
   shown: boolean
   done: boolean
   /** The server could not be reached at all. */
@@ -23,8 +23,6 @@ export const savedOn = saved.date
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 export const findSaved = (q: string) => saved.answers.find((s) => same(s.question, q))
 
-/** The answer may wait for the marble, but never longer than this. */
-const PATIENCE = 2600
 export const example: Turn = { id: 0, question: saved.answers[0].question, from: "example", events: saved.answers[0].events, shown: true, done: true }
 
 export const textOf = (t: Turn) => t.events.map((x) => (x.e.type === "text" ? x.e.text : "")).join("")
@@ -32,7 +30,7 @@ export function find<T extends MachineEvent["type"]>(t: Turn, type: T) {
   return t.events.map((x) => x.e).filter((e): e is Extract<MachineEvent, { type: T }> => e.type === type)
 }
 
-export function useAsk(machine: { current: Machine | null }) {
+export function useAsk() {
   const [turn, setTurn] = useState<Turn>(example)
   const [breaks, setBreaks] = useState({ model: false, search: false })
   const now = useRef(0)
@@ -41,7 +39,6 @@ export function useAsk(machine: { current: Machine | null }) {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
   const change = useCallback((id: number, edit: (t: Turn) => Turn) => setTurn((t) => (t.id === id ? edit(t) : t)), [])
-  const show = useCallback((id: number) => change(id, (t) => ({ ...t, shown: true })), [change])
 
   const clear = () => {
     stop.current?.abort()
@@ -52,30 +49,14 @@ export function useAsk(machine: { current: Machine | null }) {
     clear()
     const id = ++now.current
     setTurn({ id, question, from, events: [], shown: false, done: false })
-    const m = machine.current
-    if (m) {
-      m.onArrive = () => show(id)
-      m.begin()
-    }
     return id
   }
   const receive = (id: number, timed: Timed) => {
     if (id !== now.current) return
-    machine.current?.push(timed.e)
-    change(id, (t) => ({ ...t, events: [...t.events, timed], done: t.done || timed.e.type === "end" }))
-    if (timed.e.type === "text" || timed.e.type === "off") timers.current.push(setTimeout(() => show(id), machine.current ? PATIENCE : 0))
+    const { type } = timed.e
+    change(id, (t) => ({ ...t, events: [...t.events, timed], shown: t.shown || type === "text" || type === "off", done: t.done || type === "end" }))
   }
   const replay = (id: number, events: Timed[]) => events.forEach((x) => timers.current.push(setTimeout(() => receive(id, x), x.at)))
-
-  /** Rolls the first example through the machine while its answer is already on the page. */
-  const demo = useCallback(() => {
-    const m = machine.current
-    if (!m || now.current !== 0) return
-    m.onArrive = () => {}
-    m.begin()
-    example.events.forEach((x) => timers.current.push(setTimeout(() => now.current === 0 && machine.current?.push(x.e), x.at)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
 
   const ask = useCallback(async (question: string) => {
     const q = question.trim()
@@ -121,7 +102,7 @@ export function useAsk(machine: { current: Machine | null }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [breaks])
 
-  useEffect(() => machine.current?.setBroken(breaks), [breaks, machine])
+  useEffect(() => tell({ turn }), [turn]) // the 3D product shows the same question
   useEffect(() => clear, [])
-  return { turn, ask, demo, breaks, setBreaks }
+  return { turn, ask, breaks, setBreaks }
 }

@@ -1,1 +1,1 @@
-Shuja Ali, full-stack and AI engineer. A steel machine with one red ball that shows how the site's AI agent works.
+Shuja Ali, full-stack and AI engineer. A website taken apart into four layers: the screen, the server, the AI and the notes it reads.

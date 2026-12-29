@@ -1,43 +1,37 @@
-export type Step = { name: string; note?: string; many?: number; you?: boolean }
+/** One layer of a product. The first one is always its screen. */
+export type Part = { name: string; text: string; tone: "paper" | "ink" | "red" | "steel"; big?: string; lines?: string[]; art?: "team" | "dots" }
 export type Work = {
   id: string // the name the AI agent uses for it
   name: string
   line: string
-  about: string[]
+  parts: Part[]
   stack: string
   links: [string, string][]
   /** What the product looks like. Some have a screen recording as well. */
   alt: string
   video?: boolean
-  steps?: { list: Step[]; back?: string }
 }
 
 export const work: Work[] = [
   {
     id: "lifepilot", name: "LifePilot", line: "A planning assistant made of several AI agents",
-    about: [
-      "Ask for a weekend in Lisbon under €400. Four agents research at the same time, others budget and plan, and an agent on another company's model checks the result and can send it back.",
-      "Anything with a real effect waits for a person. The approval is stored in Postgres and checked in code, so an agent that forgets to ask still cannot act.",
+    parts: [
+      { name: "The screen", text: "Ask for a weekend in Lisbon under €400.", tone: "paper" },
+      { name: "The agents", text: "Four research at the same time. Others recommend, budget and plan.", tone: "red", art: "team" },
+      { name: "The checker", text: "An agent on another company's model checks the plan and can send it back twice.", tone: "ink", big: "2x", lines: ["Reads the plan", "Looks for problems", "Passes it or returns it"] },
+      { name: "Your yes", text: "Anything with a real effect waits in Postgres until you approve it. The code checks this, not the AI.", tone: "steel", big: "OK?", lines: ["Plan ready", "Waiting for you", "Nothing sent yet"] },
     ],
     stack: "Google ADK, TypeScript, Hono, Next.js, Postgres. Switches between Gemini, Groq, DeepSeek and OpenRouter when one fails.",
     links: [["Open LifePilot", "https://lifepilot-web.onrender.com"], ["Code", "https://github.com/shuja990/lifepilot-multiagent"]],
-    steps: {
-      list: [
-        { name: "Orchestrator", note: "Picks the route" },
-        { name: "Researchers", note: "All at the same time", many: 4 },
-        { name: "Planner", note: "Recommends, budgets, plans" },
-        { name: "Verifier", note: "A different company's model" },
-        { name: "You approve", note: "Nothing real happens before this", you: true },
-      ],
-      back: "Sent back for changes, up to twice",
-    },
     alt: "LifePilot answers two questions in a chat. It shows which agent takes over and which tool it uses.",
   },
   {
     id: "f1", name: "Formula\u00a01 chatbot", line: "RAG over race results and Wikipedia",
-    about: [
-      "A language model only knows what happened before it was trained. This one first searches about 1,000 pieces of text by meaning, then answers with numbered sources, so it knows how the 2026 season ended.",
-      "The data reloads every month with GitHub Actions. If a source is down, the old data stays.",
+    parts: [
+      { name: "The screen", text: "Ask who won the 2026 championship. An AI model alone would not know.", tone: "paper" },
+      { name: "The search", text: "Finds the closest of about 1,000 pieces of text by meaning.", tone: "ink", big: "1,000", art: "dots" },
+      { name: "The AI", text: "Gemini writes the answer from those pieces, with numbered sources.", tone: "red", big: "[1]", lines: ["Reads what was found", "Writes the answer", "Names its sources"] },
+      { name: "The data", text: "Race results and Wikipedia, loaded again every month. If a source is down, the old data stays.", tone: "steel", big: "2026", lines: ["Race results", "Wikipedia", "New every month"] },
     ],
     stack: "Next.js, Gemini, PostgreSQL with pgvector.",
     links: [["Open the chatbot", "https://f1-rag-chatbot.vercel.app"]],
@@ -45,9 +39,11 @@ export const work: Work[] = [
   },
   {
     id: "domquake", name: "domquake", line: "An npm package that finds fragile tests",
-    about: [
-      "Automatic tests often find a button by its position. When the page changes they click the wrong one, sometimes without failing.",
-      "domquake makes 17 everyday changes to a page, reports which Playwright locators break and suggests stronger ones, each tested the same way.",
+    parts: [
+      { name: "The screen", text: "Tests often find a button by its position. Move the button and the test clicks the wrong one.", tone: "paper" },
+      { name: "The changes", text: "It makes 17 small changes to a copy of the page, the kind developers make every week.", tone: "ink", big: "17", lines: ["Banner on top", "New order", "Extra wrapper", "Similar name", "Other capitals"] },
+      { name: "The check", text: "After each change it looks if the test still finds the same button. A wrong button counts as worse than none.", tone: "steel", big: "9/14", lines: ["Found", "Found", "Finds nothing", "Wrong button"] },
+      { name: "The fix", text: "It suggests a stronger way to find the button, tested against the same changes.", tone: "paper", big: "14/14", lines: ["Find it by its role", "Find it by its name", "Survives all of them"] },
     ],
     stack: "JavaScript, Node.js, Playwright. Open source.",
     links: [["Try it in the browser", "https://shuja990.github.io/domquake/"], ["Code", "https://github.com/shuja990/domquake"]],
@@ -55,9 +51,11 @@ export const work: Work[] = [
   },
   {
     id: "resume", name: "Resume Agent", line: "An agent that asks when it isn't sure",
-    about: [
-      "It turns career notes into a CV. When it cannot confirm a fact it stops and asks. No answer never counts as a yes: the detail is left out.",
-      "Each run has a budget, everyone together has a daily budget, and the score comes from plain code, so the same CV always gets the same score.",
+    parts: [
+      { name: "The screen", text: "Give it career notes and a job ad. It writes the CV.", tone: "paper" },
+      { name: "The agent", text: "When it cannot confirm a fact, it stops and asks. No answer never counts as a yes.", tone: "red", big: "?", lines: ["Reads your notes", "Not sure? It asks", "No answer? Left out"] },
+      { name: "The score", text: "Plain code, not AI, so the same CV always gets the same score.", tone: "steel", big: "=", lines: ["Same CV", "Same score", "Every time"] },
+      { name: "The budget", text: "Each run has a limit, and everyone together has one for the day.", tone: "ink", big: "$", lines: ["Limit for one run", "Limit for one day", "Then it stops"] },
     ],
     stack: "Claude Agent SDK, Next.js, TypeScript, Docker.",
     links: [["Code", "https://github.com/shuja990/resume-generator"]],
@@ -68,7 +66,7 @@ export const work: Work[] = [
 export const more: { name: string; about: string; link?: [string, string] }[] = [
   { name: "PR Review", about: "Reads Bitbucket pull requests with Claude and comments on the lines that need work. On the next push it skips files that did not change. It tracks what each review costs.", link: ["Code", "https://github.com/shuja990/pr-review-bot"] },
   { name: "SmartFormBot", about: "Fills in long web forms in a real browser, including questions that only appear after another answer. A new form needs a settings file, not new code. Private code." },
-  { name: "This site", about: "The agent above, its search index, its spending limits and the 3D machine.", link: ["Code", "https://github.com/shuja990/portfolio-shuja"] },
+  { name: "This site", about: "The AI agent, its search, its spending limits and the 3D products.", link: ["Code", "https://github.com/shuja990/portfolio-shuja"] },
 ]
 
 /** Websites with a picture: file name, name, what it is, link. */

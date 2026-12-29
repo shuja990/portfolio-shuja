@@ -1,6 +1,6 @@
 # Portfolio of Shuja Ali
 
-The site at [shuja-ali.vercel.app](https://shuja-ali.vercel.app). Visitors can ask an AI agent about my work, and a 3D machine shows what the agent is really doing: every movement is started by an event from the server.
+The site at [shuja-ali.vercel.app](https://shuja-ali.vercel.app). Visitors can ask an AI agent about my work, and every project is a 3D product that opens up into the parts behind its screen. The first one is this site itself: it shows the real steps of the answer while the agent works.
 
 ## How an answer is made
 
@@ -44,7 +44,8 @@ On Vercel the limits are counted in a private Blob store that is connected to th
 - `content/` texts, projects, CV and notes
 - `lib/server/` agent, models, search, limits and their store
 - `components/ask/` question box, answer and trace
-- `three/` the machine, plain three.js
-- `components/rail.tsx` the rail that runs down the page
+- `three/layers.ts` the 3D product, plain three.js. One canvas for the whole page: every `[data-app]` is a place where it can stand
+- `three/draw.ts` what is printed on the layers
+- `components/try.tsx` the small demos next to the jobs
 
 The font is [Mona Sans](https://github.com/github/mona-sans) under the SIL Open Font License.

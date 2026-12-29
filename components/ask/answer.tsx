@@ -52,7 +52,7 @@ function status(turn: Turn): string {
   return "Writing the answer"
 }
 
-export function Answer({ turn, onGate }: { turn: Turn; onGate: (yes: boolean) => void }) {
+export function Answer({ turn }: { turn: Turn }) {
   const text = textOf(turn)
   const off = find(turn, "off")[0]
   const ids = sources(turn)
@@ -92,7 +92,7 @@ export function Answer({ turn, onGate }: { turn: Turn; onGate: (yes: boolean) =>
             </table>
           )}
           {project && <a className="button" href={`#${project.id}`}>See {project.name} below</a>}
-          {email && <Gate key={turn.id} subject={email.subject} message={email.message} onGate={onGate} />}
+          {email && <Gate key={turn.id} subject={email.subject} message={email.message} />}
           {used.length > 0 && (
             <ol className="sources" aria-label="Sources">
               {used.map((p) => (
@@ -113,7 +113,7 @@ export function Answer({ turn, onGate }: { turn: Turn; onGate: (yes: boolean) =>
 }
 
 /** The email stays here until the visitor decides. */
-function Gate({ subject, message, onGate }: { subject: string; message: string; onGate: (yes: boolean) => void }) {
+function Gate({ subject, message }: { subject: string; message: string }) {
   const [state, setState] = useState<"open" | "sending" | "sent" | "no" | "failed">("open")
   const [mail, setMail] = useState({ name: "", email: "", subject, message })
   if (state === "sent") return <p className="gate-done">Sent. Shuja will answer to {mail.email}.</p>
@@ -125,7 +125,6 @@ function Gate({ subject, message, onGate }: { subject: string; message: string; 
       setState("sending")
       const ok = await send({ ...mail, message: mail.message.replace(/\[your name\]/gi, mail.name) })
       setState(ok ? "sent" : "failed")
-      if (ok) onGate(true)
     }}>
       <label>Your name<input required maxLength={100} autoComplete="name" value={mail.name} onChange={set("name")} /></label>
       <label>Your email, for the reply<input type="email" required autoComplete="email" value={mail.email} onChange={set("email")} /></label>
@@ -133,7 +132,7 @@ function Gate({ subject, message, onGate }: { subject: string; message: string; 
       <label>Message<textarea required rows={6} maxLength={2000} value={mail.message} onChange={set("message")} /></label>
       <div className="row">
         <button className="button" disabled={state === "sending"}>{state === "sending" ? "Sending" : "Yes, send it"}</button>
-        <button type="button" className="button quiet" onClick={() => { setState("no"); onGate(false) }}>No, throw it away</button>
+        <button type="button" className="button quiet" onClick={() => setState("no")}>No, throw it away</button>
       </div>
       {state === "failed" && (
         <p role="alert">It could not be sent from here. <a href={`mailto:${site.email}?subject=${encodeURIComponent(mail.subject)}&body=${encodeURIComponent(mail.message)}`}>Open it in your email app</a> instead.</p>
