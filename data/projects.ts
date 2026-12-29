@@ -31,7 +31,7 @@ export const projects: Project[] = [
     category: "AI & Machine Learning",
     featured: true,
     github: null,
-    image: "/portfolio/f1-chatbot.png",
+    image: "/portfolio/f1-chatbot-answer.png",
     link: "https://f1-rag-chatbot.vercel.app",
   },
   {
