@@ -2,7 +2,7 @@ export const site = {
   name: "Shuja Ali",
   role: "Senior Full-Stack and AI Engineer",
   email: "shujaali1234@gmail.com",
-  url: "https://shujaali.netlify.app",
+  url: "https://shuja-ali.vercel.app",
   github: "https://github.com/shuja990",
   linkedin: "https://www.linkedin.com/in/shujaali7/",
   code: "https://github.com/shuja990/portfolio-shuja",

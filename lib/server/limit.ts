@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto"
-import { getStore } from "@netlify/blobs"
+import { type Store, memoryStore, vercelStore } from "./store"
 
 /**
  * What stops this site from costing real money. Every number is a hard stop.
@@ -19,103 +19,96 @@ export type Verdict =
   | { mode: "free"; left: number }
   | { mode: "none"; left: number; why: "visitor" | "fast" }
 
-type Counter = { minute: number; inMinute: number; day: number }
-type Store = {
-  getWithMetadata(key: string, o: { type: "json" }): Promise<{ data: unknown; etag?: string } | null>
-  setJSON(key: string, value: unknown, o?: { onlyIfMatch?: string; onlyIfNew?: boolean }): Promise<{ modified: boolean }>
-}
+type Visitor = { minute: number; inMinute: number; today: number }
+/** Everything for one month in one file, so one read and one write are enough to decide. */
+type Month = { dollars: number; day: string; dollarsToday: number; visitors: Record<string, Visitor> }
+const MOST_VISITORS = 2000 // in one day. More than that is an attack, not an audience.
 
-/** On a developer's machine there is no Netlify store, so the numbers live in memory. */
-const memory = new Map<string, { data: unknown; etag: string }>()
-const local: Store = {
-  async getWithMetadata(key) {
-    return structuredClone(memory.get(key)) ?? null
-  },
-  async setJSON(key, value, o = {}) {
-    const now = memory.get(key)
-    if ((o.onlyIfNew && now) || (o.onlyIfMatch && now?.etag !== o.onlyIfMatch)) return { modified: false }
-    memory.set(key, { data: structuredClone(value), etag: String(Math.random()) })
-    return { modified: true }
-  },
-}
-function open(): Store {
-  if (process.env.NODE_ENV !== "production" || process.env.LOCAL_LIMITS === "1") return local
-  return getStore({ name: "limits", consistency: "strong" }) as unknown as Store
-}
+const local = memoryStore()
+const open = () => (process.env.NODE_ENV !== "production" || process.env.LOCAL_LIMITS === "1" ? local : vercelStore)
 
 /**
- * Changes a stored number safely. When two answers finish at the same moment, one of
- * them sees that the number moved and tries again, so nothing is lost.
+ * Changes the numbers safely. When two answers finish at the same moment, one of
+ * them sees that the file moved and tries again, so nothing is lost.
  */
-function change<T>(store: Store, key: string, edit: (old: T | null) => T | null): Promise<boolean> {
+function change(store: Store, key: string, edit: (old: Month | null) => Month | null): Promise<void> {
   // Inside one server they also simply wait for each other.
-  const turn = (queue.get(key) ?? Promise.resolve()).then(() => tryChange(store, key, edit))
-  const settled = turn.then(() => {}, () => {})
-  queue.set(key, settled)
-  void settled.then(() => queue.get(key) === settled && queue.delete(key))
+  const turn = queue.then(() => tryChange(store, key, edit))
+  queue = turn.catch(() => {})
   return turn
 }
-const queue = new Map<string, Promise<void>>()
+let queue: Promise<void> = Promise.resolve()
 
-async function tryChange<T>(store: Store, key: string, edit: (old: T | null) => T | null): Promise<boolean> {
+async function tryChange(store: Store, key: string, edit: (old: Month | null) => Month | null) {
   for (let i = 0; i < 12; i++) {
-    const old = await store.getWithMetadata(key, { type: "json" })
-    const next = edit((old?.data as T) ?? null)
-    if (next === null) return false
-    const saved = await store.setJSON(key, next, old?.etag ? { onlyIfMatch: old.etag } : { onlyIfNew: true })
-    if (saved.modified) return true
+    const old = await store.read(key)
+    const next = edit((old?.data as Month) ?? null)
+    if (!next || (await store.write(key, next, old?.version ?? null))) return
     await new Promise((r) => setTimeout(r, 15 + Math.random() * 60))
   }
   throw new Error("the counter is too busy")
 }
 
 /** The address is never stored, only a code made from it that changes every day. */
-function visitor(address: string, day: string) {
+function code(address: string, day: string) {
   const home = address.includes(":") ? address.split(":").slice(0, 4).join(":") : address
-  return createHash("sha256").update(`${day} ${home} ${process.env.OPENROUTER_API_KEY ?? process.env.GEMINI_API_KEY ?? ""}`).digest("hex").slice(0, 24)
+  return createHash("sha256").update(`${day} ${home} ${process.env.OPENROUTER_API_KEY ?? process.env.GEMINI_API_KEY ?? ""}`).digest("hex").slice(0, 16)
 }
 
-export async function check(address: string, now = new Date(), given?: Store): Promise<Verdict> {
-  const day = now.toISOString().slice(0, 10)
-  const month = day.slice(0, 7)
+export async function check(address: string, now = new Date(), store: Store = open()): Promise<Verdict> {
+  const date = now.toISOString().slice(0, 10)
+  const key = `limits/${date.slice(0, 7)}.json`
   const minute = Math.floor(now.getTime() / 60_000)
+  let verdict: "paid" | "free" | "visitor" | "fast" = "free"
+  let day = date
   let left = 0
-  let why: "visitor" | "fast" = "visitor"
   try {
-    const store = given ?? open()
-    const allowed = await change<Counter>(store, `visitors/${day}/${visitor(address, day)}`, (old) => {
-      const c = old ?? { minute, inMinute: 0, day: 0 }
-      const inMinute = c.minute === minute ? c.inMinute : 0
-      if (c.day >= LIMITS.perDay) return null
-      if (inMinute >= LIMITS.perMinute) {
-        why = "fast"
+    await change(store, key, (old) => {
+      verdict = "free"
+      left = 0
+      // If another server's clock is already in the next day, stay there.
+      day = old && old.day > date ? old.day : date
+      const m: Month = old?.day === day ? old : { dollars: old?.dollars ?? 0, day, dollarsToday: 0, visitors: {} }
+      const id = code(address, day)
+      const v = m.visitors[id] ?? { minute, inMinute: 0, today: 0 }
+      const inMinute = v.minute === minute ? v.inMinute : 0
+      if (v.today >= LIMITS.perDay) {
+        verdict = "visitor"
         return null
       }
-      left = LIMITS.perDay - c.day - 1
-      return { minute, inMinute: inMinute + 1, day: c.day + 1 }
-    })
-    if (!allowed) return { mode: "none", left, why }
+      if (inMinute >= LIMITS.perMinute) {
+        verdict = "fast"
+        return null
+      }
+      if (!m.visitors[id] && Object.keys(m.visitors).length >= MOST_VISITORS) return null
+      left = LIMITS.perDay - v.today - 1
+      const visitors = { ...m.visitors, [id]: { minute, inMinute: inMinute + 1, today: v.today + 1 } }
 
-    // Take the money out first. An answer that would go over the limit never starts.
-    const take = (key: string, limit: number) => change<number>(store, key, (old) => ((old ?? 0) + HOLD > limit ? null : (old ?? 0) + HOLD))
-    const give = (key: string, dollars: number) => change<number>(store, key, (old) => Math.max(0, (old ?? 0) - dollars))
-    if (!(await take(`dollars/${day}`, LIMITS.dollarsPerDay))) return { mode: "free", left }
-    if (!(await take(`dollars/${month}`, LIMITS.dollarsPerMonth))) {
-      await give(`dollars/${day}`, HOLD)
-      return { mode: "free", left }
-    }
-    return {
-      mode: "paid",
-      left,
-      settle: async (dollars) => {
-        const back = HOLD - dollars
-        // If this fails the full amount stays counted, which is the safe side.
-        await Promise.all([give(`dollars/${day}`, back), give(`dollars/${month}`, back)]).catch((e) => console.warn("[ask] settle:", e))
-      },
-    }
+      // Take the money out first. An answer that would go over a limit never starts.
+      const affordable = m.dollarsToday + HOLD <= LIMITS.dollarsPerDay && m.dollars + HOLD <= LIMITS.dollarsPerMonth
+      if (!affordable) return { ...m, visitors }
+      verdict = "paid"
+      return { ...m, visitors, dollars: m.dollars + HOLD, dollarsToday: m.dollarsToday + HOLD }
+    })
   } catch (error) {
     // Without a working counter nothing is paid for.
     console.error("[ask] limits do not work, so no paid model:", error instanceof Error ? error.message : error)
-    return { mode: "free", left }
+    return { mode: "free", left: 0 }
+  }
+  const result = verdict as "paid" | "free" | "visitor" | "fast"
+  if (result === "visitor" || result === "fast") return { mode: "none", left, why: result }
+  if (result === "free") return { mode: "free", left }
+  return {
+    mode: "paid",
+    left,
+    settle: async (dollars) => {
+      const back = HOLD - dollars
+      // If this fails the full amount stays counted, which is the safe side.
+      await change(store, key, (m) => m && {
+        ...m,
+        dollars: Math.max(0, m.dollars - back),
+        dollarsToday: m.day === day ? Math.max(0, m.dollarsToday - back) : m.dollarsToday,
+      }).catch((e) => console.warn("[ask] settle:", e))
+    },
   }
 }

@@ -1,6 +1,6 @@
 # Portfolio of Shuja Ali
 
-The site at [shujaali.netlify.app](https://shujaali.netlify.app). Visitors can ask an AI agent about my work, and a 3D machine shows what the agent is really doing: every movement is started by an event from the server.
+The site at [shuja-ali.vercel.app](https://shuja-ali.vercel.app). Visitors can ask an AI agent about my work, and a 3D machine shows what the agent is really doing: every movement is started by an event from the server.
 
 ## How an answer is made
 
@@ -31,6 +31,8 @@ npm run dev
 
 Without keys the page still works and shows saved answers.
 
+On Vercel the limits are counted in a private Blob store that is connected to the project. Without the store no paid model runs.
+
 | Command | What it does |
 | --- | --- |
 | `npm run embed` | Rebuilds the search numbers after a change in `content/knowledge.ts` |
@@ -40,7 +42,7 @@ Without keys the page still works and shows saved answers.
 ## Where things are
 
 - `content/` texts, projects, CV and notes
-- `lib/server/` agent, models, search, limits
+- `lib/server/` agent, models, search, limits and their store
 - `components/ask/` question box, answer and trace
 - `three/` the machine, plain three.js
 - `components/rail.tsx` the rail that runs down the page

@@ -1,23 +1,20 @@
-/** Tries to get past the spending limits, with Netlify's own test store. `npx tsx scripts/test-limits.mts` */
-import { mkdtempSync } from "node:fs"
-import { tmpdir } from "node:os"
-import { join } from "node:path"
-import { getStore } from "@netlify/blobs"
-import { BlobsServer } from "@netlify/blobs/server"
+/** Tries to get past the spending limits. `npm run test:limits` */
 import { HOLD, LIMITS, check } from "../lib/server/limit"
+import { type Store, memoryStore } from "../lib/server/store"
 
-const server = new BlobsServer({ directory: mkdtempSync(join(tmpdir(), "limits-")), token: "t" })
-const { port } = await server.start()
-let n = 0
-type S = Parameters<typeof check>[2]
-const fresh = () => getStore({ name: `s${n++}`, siteID: "site", token: "t", edgeURL: `http://localhost:${port}`, uncachedEdgeURL: `http://localhost:${port}`, consistency: "strong" }) as unknown as NonNullable<S>
+/** Slow enough that many visitors really meet in the middle of a change. */
+function fresh(): Store {
+  const s = memoryStore()
+  const wait = () => new Promise((r) => setTimeout(r, Math.random() * 4))
+  return { read: async (k) => (await wait(), s.read(k)), write: async (k, v, e) => (await wait(), s.write(k, v, e)) }
+}
 let bad = 0
 const is = (what: string, ok: boolean, got: unknown) => {
   if (!ok) bad++
   console.log(`${ok ? "ok " : "BAD"} ${what}: ${JSON.stringify(got)}`)
 }
 const at = (iso: string) => new Date(iso)
-const spent = async (s: NonNullable<S>, key: string) => Number((await s.getWithMetadata(`dollars/${key}`, { type: "json" }))?.data ?? 0)
+const spent = async (s: Store, month: string) => (await s.read(`limits/${month}.json`))!.data as { dollars: number; dollarsToday: number }
 
 { // One visitor asking too fast, then too much
   const s = fresh()
@@ -34,17 +31,15 @@ const spent = async (s: NonNullable<S>, key: string) => Number((await s.getWithM
 }
 for (const servers of [1, 6]) { // 60 different visitors at the same moment, on one server and spread over six
   const s = fresh()
-  // Netlify checks and writes in one step. Its test store does not, so writes take turns here.
-  let last: Promise<unknown> = Promise.resolve()
-  const oneStep = { ...s, getWithMetadata: s.getWithMetadata.bind(s), setJSON: (...a: Parameters<typeof s.setJSON>) => (last = last.then(() => s.setJSON(...a))) as ReturnType<typeof s.setJSON> }
   const copies = servers === 1 ? [check] : await Promise.all(Array.from({ length: servers }, async (_, i) => ((await import(`../lib/server/limit.ts?server=${i}`)) as { check: typeof check }).check))
   const quiet = console.error
   console.error = () => {}
-  const all = await Promise.all(Array.from({ length: 60 }, (_, i) => copies[i % copies.length](`9.9.${i}.1`, at("2027-02-01T10:00:00Z"), oneStep)))
+  const all = await Promise.all(Array.from({ length: 60 }, (_, i) => copies[i % copies.length](`9.9.${i}.1`, at("2027-02-01T10:00:00Z"), s)))
   console.error = quiet
   const paid = all.filter((x) => x.mode === "paid").length
   is(`a rush cannot go over the daily money (${servers} servers)`, paid * HOLD <= LIMITS.dollarsPerDay + 1e-9 && paid > 0, { paid, dollars: paid * HOLD })
-  is("the store agrees", (await spent(s, "2027-02-01")) <= LIMITS.dollarsPerDay + 1e-9, await spent(s, "2027-02-01"))
+  const { dollarsToday } = await spent(s, "2027-02")
+  is("the store agrees", Math.abs(dollarsToday - paid * HOLD) < 1e-9 || (dollarsToday >= paid * HOLD && dollarsToday <= LIMITS.dollarsPerDay + 1e-9), dollarsToday)
 }
 { // Normal answers cost far less than what is held back
   const s = fresh()
@@ -56,7 +51,8 @@ for (const servers of [1, 6]) { // 60 different visitors at the same moment, on 
       await x.settle(0.0002)
     }
   }
-  is("the money held back is returned", paid === 30 && Math.abs((await spent(s, "2027-03-01")) - 0.006) < 1e-6, { paid, dollars: await spent(s, "2027-03-01") })
+  const { dollars, dollarsToday } = await spent(s, "2027-03")
+  is("the money held back is returned", paid === 30 && Math.abs(dollars - 0.006) < 1e-6 && Math.abs(dollarsToday - 0.006) < 1e-6, { paid, dollars, dollarsToday })
 }
 { // A month of days that each reach the limit
   const s = fresh()
@@ -67,14 +63,27 @@ for (const servers of [1, 6]) { // 60 different visitors at the same moment, on 
   }
   is("the month stops too", total <= LIMITS.dollarsPerMonth + 1e-9, total)
 }
+{ // An answer that starts before midnight and ends after it
+  const s = fresh()
+  const late = await check("1.1.1.1", at("2027-05-01T23:59:59Z"), s)
+  await check("2.2.2.2", at("2027-05-02T00:00:01Z"), s)
+  if (late.mode === "paid") await late.settle(0.001)
+  const { dollars, dollarsToday } = await spent(s, "2027-05")
+  is("yesterday's answer does not lower today's count", Math.abs(dollarsToday - HOLD) < 1e-9 && Math.abs(dollars - HOLD - 0.001) < 1e-9, { dollars, dollarsToday })
+}
+{ // Thousands of addresses in one day
+  const s = memoryStore()
+  for (let i = 0; i < 2100; i++) await check(`6.${i >> 8}.${i & 255}.1`, at("2027-06-01T10:00:00Z"), s)
+  const { visitors } = (await s.read("limits/2027-06.json"))!.data as { visitors: object }
+  is("a flood of addresses cannot fill the store", Object.keys(visitors).length === 2000, Object.keys(visitors).length)
+}
 { // The store is down
-  const broken = { getWithMetadata: async () => { throw new Error("down") }, setJSON: async () => ({ modified: false }) }
+  const broken: Store = { read: async () => { throw new Error("down") }, write: async () => false }
   const quiet = console.error
   console.error = () => {}
   const x = await check("1.1.1.1", new Date(), broken)
   console.error = quiet
   is("no working counter means nothing is paid for", x.mode === "free", x.mode)
 }
-await server.stop()
 console.log(bad ? `${bad} failed` : "all passed")
 process.exit(bad ? 1 : 0)

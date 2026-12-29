@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const input = parse(await request.json().catch(() => null))
   if (!input) return Response.json({ error: "Type a question first." }, { status: 400 })
 
-  const address = request.headers.get("x-nf-client-connection-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown"
+  const address = request.headers.get("x-real-ip") ?? "unknown" // set by Vercel, a visitor cannot change it
   const verdict = hasPaid() || hasFree() ? await check(address) : null
   const paid = verdict?.mode === "paid" && hasPaid()
   const models = paid ? paidModels() : verdict && verdict.mode !== "none" && hasFree() ? freeModels() : []
