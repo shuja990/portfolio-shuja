@@ -37,7 +37,7 @@ const EDGES = { paper: "#cfd6d9", ink: "#4a3039", red: "#a5190b", steel: "#87959
 const DETAIL = 1600 / W
 const DETAIL_LESS = 1.25
 /** How many pixels the 3D part may have at most, so that a large screen does not get slow. */
-const MOST_PIXELS = 2.6e6
+const MOST_PIXELS = 3.4e6
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
@@ -45,7 +45,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 type Place = { slot: HTMLElement; scene: HTMLElement; app: string; parts: HTMLElement[] }
 type Pose = { x: number; y: number; w: number; h: number; open: number; step: number; app: string }
-type Panel = { group: THREE.Group; face: THREE.MeshLambertMaterial; body: THREE.MeshLambertMaterial; up: number; out: number; bright: number }
+type Panel = { group: THREE.Group; face: THREE.MeshLambertMaterial | THREE.MeshBasicMaterial; body: THREE.MeshLambertMaterial; up: number; out: number; bright: number }
 type Prints = { list: (THREE.CanvasTexture | null)[]; keys: string[]; source?: HTMLImageElement | HTMLVideoElement | null; film?: THREE.VideoTexture; film_at?: number }
 
 function plate(w: number, h: number, r: number) {
@@ -78,6 +78,7 @@ export class Layers {
   private shown = false
   private times: number[] = []
   private level = 0
+  private sharp = false // a slow computer draws all pixels only while the page stands still
   private input = 0 // when the visitor last scrolled or pointed
   private drawn = 0
   private dirty = true
@@ -109,7 +110,8 @@ export class Layers {
     const back = new THREE.ExtrudeGeometry(plate(WIDE + 0.022, 1.022, 0.055), { depth: DEEP, bevelEnabled: false, curveSegments: 8 }).translate(0, 0, -DEEP - 0.002)
     const steel = new THREE.MeshLambertMaterial({ color: "#d5dbdd" })
     for (let i = 0; i < MOST; i++) {
-      const [face, body] = [new THREE.MeshLambertMaterial(), new THREE.MeshLambertMaterial()]
+      // The screen in front glows by itself, like a real one. Light and shadow would make its white grey.
+      const [face, body] = [i ? new THREE.MeshLambertMaterial() : new THREE.MeshBasicMaterial(), new THREE.MeshLambertMaterial()]
       // Takes the sharper of the two picture sizes the graphics chip would mix.
       face.onBeforeCompile = (shader) => {
         shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", THREE.ShaderChunk.map_fragment.replace("texture2D( map, vMapUv )", "texture2D( map, vMapUv, -0.7 )"))
@@ -130,7 +132,8 @@ export class Layers {
       this.idea ??= setTimeout(() => {
         this.idea = null
         for (const app of ["site", "idea"]) this.prints.get(app)?.list.forEach((t, i) => t && this.print(app, i))
-        this.go()
+        if (this.app === "site") this.go()
+        else this.wake()
       }, what === "turn" ? 90 : 140)
     })
   }
@@ -156,22 +159,26 @@ export class Layers {
     this.dirty = true
     this.go()
   }
-  /** Sets how many pixels are drawn. A slow computer gets fewer, but never so few that text gets blurred. */
+  /** Sets how many pixels are drawn. A slow computer gets fewer while the page moves. */
   private sharpen() {
     const { cw, ch } = this.size
     // Turned text needs more pixels than flat text, also on an ordinary screen.
-    const best = Math.min(clamp(devicePixelRatio, 1.5, 2), Math.max(1.25, Math.sqrt(MOST_PIXELS / (cw * ch))))
-    this.renderer.setPixelRatio([best, Math.max(1.25, best * 0.8), devicePixelRatio > 1 ? 1.25 : 1][this.level])
+    const best = Math.min(2, Math.max(1.5, Math.sqrt(MOST_PIXELS / (cw * ch))))
+    this.renderer.setPixelRatio(this.sharp ? best : [best, Math.max(1.25, best * 0.8), devicePixelRatio > 1 ? 1.25 : 1][this.level])
     this.renderer.setSize(cw, ch)
     this.dirty = true
   }
   move(x: number, y: number) {
+    if (this.level > 0) return
     this.pointer.x = (x / this.size.w) * 2 - 1
     this.pointer.y = (y / this.size.h) * 2 - 1
     this.go()
   }
   go = () => {
     this.input = performance.now()
+    this.wake()
+  }
+  private wake() {
     if (this.going) return
     this.going = true
     this.last = 0
@@ -193,18 +200,26 @@ export class Layers {
     this.last = time
     this.watch(took)
     if (this.level > 2) return
+    const rest = this.level > 0 && this.app !== "site" && time - this.input > 250
+    if (rest !== this.sharp) {
+      this.sharp = rest
+      this.sharpen()
+    }
     // The ball alone does not need every frame. That leaves time for the rest of the page.
     const quiet = time - this.input > 400 && this.app === "site"
     let on = true
-    if (!quiet || time - this.drawn > 30) {
-      on = this.draw(clamp((time - this.drawn) / 1000, 0.001, 0.05))
+    if (this.dirty || time - this.drawn > (rest ? 120 : quiet ? 30 : 0)) {
+      on = this.draw(clamp((time - this.drawn) / 1000, 0.001, rest ? 0.12 : 0.05))
       this.drawn = time
     }
+    // A slow computer still has the sharp picture to draw.
+    if (this.level > 0 && !rest && this.shown && this.app !== "site") on = true
     this.going = on && !document.hidden
     if (this.going) this.frameId = requestAnimationFrame(this.tick)
   }
   /** Counts how long frames take and makes the 3D part lighter when it is too much for this computer. */
   private watch(took: number) {
+    if (this.sharp) return void (this.times = [])
     if (took > 400) return // another tab, or the page was still loading
     this.times.push(took)
     if (this.times.length < 30) return
@@ -231,7 +246,7 @@ export class Layers {
     } else {
       // The texts scroll by next to the product, or under it on a phone.
       const beside = p.parts[0]?.getBoundingClientRect().left > box.left + box.width / 2
-      const line = beside ? h * 0.55 : box.bottom + (h - box.bottom) * 0.5
+      const line = beside ? h * (p.app === "skills" ? 0.55 : 0.42) : box.bottom + (h - box.bottom) * 0.5
       step = Math.max(0, p.parts.filter((e) => e.getBoundingClientRect().top < line).length - 1)
       if (p.app !== "skills") open = step > 0 ? 1 : 0
     }
@@ -257,7 +272,7 @@ export class Layers {
       if (!a || !b) continue
       const [end, start] = [a.scene.getBoundingClientRect().bottom, b.scene.getBoundingClientRect().top]
       if (start - end > h * 0.7) continue
-      const u = 1 - clamp((start - h * 0.12) / (h * 0.76))
+      const u = 1 - clamp((start - h * 0.24) / (h * 0.64))
       if (u > 0 && u < 1) [from, way] = [k, u]
     }
     if (way === 0) from = i
@@ -313,7 +328,7 @@ export class Layers {
       const near = clamp(1 - Math.abs(this.at - k) * 1.6)
       panel.out = ease(panel.out, active ? 1 : 0, 6)
       panel.up = ease(panel.up, pose.app === "site" ? near * 0.09 : 0, 7)
-      panel.bright = ease(panel.bright, pose.step > 0 && !active ? 0.95 : 1, 7)
+      panel.bright = ease(panel.bright, pose.step > 0 && !active && k > 0 ? 0.95 : 1, 7)
       // The active layer comes out to the side like a drawer.
       panel.group.position.set(panel.out * (n > 4 ? 1 : 1.06) * this.open, panel.up * this.open, deep / 2 - k * gap)
       panel.face.color.setScalar(panel.bright)
@@ -413,7 +428,8 @@ export class Layers {
       if (i >= set.list.length) return
       const t = (i === 0 && set.film) || set.list[i] || this.blank(APPS[app][i].tone)
       if (p.face.map === t) return
-      if (!p.face.map) p.face.needsUpdate = true
+      // A recording needs another way to read its colours, or it looks washed out.
+      if (!p.face.map || t instanceof THREE.VideoTexture !== p.face.map instanceof THREE.VideoTexture) p.face.needsUpdate = true
       p.face.map = t
       this.dirty = true
     })

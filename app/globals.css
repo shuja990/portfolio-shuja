@@ -266,8 +266,8 @@ h1 { font-size: clamp(2.6rem, 4.7vw, 4.6rem); }
   [data-stage] article { padding-bottom: 14svh; }
   [data-stage] article .pin { align-items: start; padding: 0; }
   [data-stage] article .slot { position: sticky; top: max(2rem, calc((100svh - min(76svh, 48vw)) / 2)); }
-  [data-stage] .words { padding: 16svh 0 12svh; }
-  [data-stage] .words .parts { gap: 7svh; margin: 6svh 0; }
+  [data-stage] .words { padding: 20svh 0 20svh; }
+  [data-stage] .words .parts { gap: 7svh; margin: 9svh 0 6svh; }
   [data-stage] .parts li { color: var(--soft); transition: color 0.25s; }
   [data-stage] .parts strong { font-size: 1.375rem; }
   [data-step="0"] [data-part="0"], [data-step="1"] [data-part="1"], [data-step="2"] [data-part="2"], [data-step="3"] [data-part="3"] { color: var(--ink) !important; }
