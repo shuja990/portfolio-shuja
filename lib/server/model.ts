@@ -30,7 +30,7 @@ export const paidModels = () => (hasFree() ? [ALL[0], ALL[1], FREE[0]] : ALL)
 export const freeModels = () => FREE
 
 /** No single answer may be longer than this, thinking included. */
-const MAX_TOKENS = 600
+const MAX_TOKENS = 1000
 /** If a model has not started by then, the next one starts too and the faster one wins. */
 const PATIENCE_MS = 2500
 

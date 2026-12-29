@@ -17,7 +17,7 @@ All limits are in `lib/server/limit.ts`.
 | --- | --- |
 | Questions per visitor | 4 a minute, 15 a day |
 | Paid models, everyone together | $0.10 a day, $1.50 a month |
-| Length of an answer | 600 tokens |
+| Length of an answer | 1,000 tokens, thinking included |
 
 The money is reserved before a paid model starts and corrected with the real cost afterwards, so many visitors at once cannot go over the limit. At the limit, or if the counter itself fails, only free models answer. If those are off too, the page shows the notes the search found.
 

@@ -12,7 +12,7 @@ export const LIMITS = {
   dollarsPerMonth: 1.5, // everyone together
 }
 /** Held back before every answer and corrected to the real price afterwards. A normal answer costs about 0.0002. */
-export const HOLD = 0.006
+export const HOLD = 0.012
 
 export type Verdict =
   | { mode: "paid"; left: number; settle: (dollars: number) => Promise<void> }

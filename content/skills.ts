@@ -13,7 +13,7 @@ export const skills: { name: string; also?: RegExp; level?: "working knowledge" 
 ]
 
 /** Conditions of the job, not skills. A CV cannot answer them with yes or no. */
-const CONDITION = /^(fully )?(remote|hybrid|on-?site|relocation|visa|contract|salary|location)( (work|working|role|position|job|first|only|sponsorship))?$|^(full|part)[- ]time|^(senior|junior|mid)([- ]level)?( \w+)?( (engineer|developer))?$|\byears?\b/i
+const CONDITION = /^(remote|hybrid|on-?site|based) in\b|^(fully )?(remote|hybrid|on-?site|relocation|visa|contract|salary|location)( (work|working|role|position|job|first|only|sponsorship))?$|^(full|part)[- ]time|^(senior|junior|mid)([- ]level)?( \w+)?( (engineer|developer))?$|\byears?\b/i
 
 export function compareSkills(asked: string[]) {
   const rows = [...new Set(asked.map((s) => s.trim().slice(0, 60)).filter((s) => s && !CONDITION.test(s)))].slice(0, 30).map((ask) => {
