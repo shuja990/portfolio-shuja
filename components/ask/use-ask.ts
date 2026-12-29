@@ -91,7 +91,7 @@ export function useAsk(machine: { current: Machine | null }) {
       replay(again, known.events)
     }
     try {
-      const body: Ask = { question: q, history: past.current.slice(-2), breaks }
+      const body: Ask = { question: q, history: past.current.filter((x) => !same(x.question, q)).slice(-2), breaks }
       const res = await fetch("/api/ask", { method: "POST", signal: control.signal, headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
       if (!res.ok || !res.body) throw new Error(String(res.status))
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
@@ -103,10 +103,10 @@ export function useAsk(machine: { current: Machine | null }) {
         const lines = rest.split("\n")
         rest = lines.pop() ?? ""
         for (const line of lines) {
-          const e = JSON.parse(line) as MachineEvent
+          const { t, ...e } = JSON.parse(line) as MachineEvent & { t: number }
           if (e.type === "off" && known) return fallBack(() => {})
           if (e.type === "text") answer += e.text
-          receive(id, { at: Math.round(performance.now() - began), e })
+          receive(id, { at: t, e }) // the server's clock, because lines can arrive together
         }
       }
       change(id, (t) => ({ ...t, done: true }))

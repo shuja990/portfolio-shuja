@@ -36,10 +36,11 @@ export async function POST(request: Request) {
   const stop = new AbortController()
   const signal = AbortSignal.any([stop.signal, AbortSignal.timeout(28_000)])
   const encoder = new TextEncoder()
+  const began = Date.now()
   const stream = new ReadableStream({
     async start(controller) {
-      const send = (event: unknown) => {
-        if (!stop.signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
+      const send = (event: object) => {
+        if (!stop.signal.aborted) controller.enqueue(encoder.encode(`${JSON.stringify({ ...event, t: Date.now() - began })}\n`))
       }
       let dollars = 0
       try {
