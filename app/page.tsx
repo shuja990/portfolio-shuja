@@ -4,7 +4,7 @@ import { ContactForm } from "@/components/contact-form"
 import { Product } from "@/components/product"
 import { Stage } from "@/components/stage"
 import { AskLeaflet, FillForm, FindSlow, PayTwice, ReviewCode, TwoEditors } from "@/components/try"
-import { jobs, someExperience, studied, toolbox } from "@/content/cv"
+import { courses, degree, jobs, someExperience, toolbox } from "@/content/cv"
 import { earlier, more, sites, work } from "@/content/projects"
 import { site } from "@/content/site"
 
@@ -21,8 +21,9 @@ export default function Page() {
         <a href="#main" className="name">{site.name}</a>
         <nav aria-label="Page">
           <a href="#work">Work</a>
-          <a href="#experience">Experience</a>
           <a href="#skills">Skills</a>
+          <a href="#experience">Experience</a>
+          <a href="#education">Education</a>
           <a href="#contact">Contact</a>
           <a href={site.cv}>CV</a>
         </nav>
@@ -70,6 +71,18 @@ export default function Page() {
           })}
         </section>
 
+        <section id="skills" className="skills" aria-labelledby="skills-title" data-scene>
+          <h2 id="skills-title">Skills, from the screen down to the servers</h2>
+          <div className="pin">
+            <div className="slot" data-app="skills" aria-hidden="true" />
+            <div className="groups">
+              <dl>{toolbox.map((g, i) => <div key={g.name} data-part={i} data-tone={g.tone}><dt>{g.name}</dt><dd>{g.list.join(", ")}</dd></div>)}</dl>
+              <p><b>Some experience with</b> {someExperience}</p>
+              <a className="button" href={site.cv} download="Shuja-Ali-CV.pdf">Download CV</a>
+            </div>
+          </div>
+        </section>
+
         <section id="experience" className="experience" aria-labelledby="experience-title">
           <header>
             <h2 id="experience-title">Jobs, with something to try from each</h2>
@@ -94,6 +107,18 @@ export default function Page() {
           </ol>
         </section>
 
+        <section id="education" className="education" aria-labelledby="education-title">
+          <h2 id="education-title">Education</h2>
+          <div className="degree">
+            <p className="year" aria-hidden="true">{degree.from}</p>
+            <div>
+              <h3>{degree.name}</h3>
+              <p>{degree.where}, {degree.when}</p>
+            </div>
+          </div>
+          <ul className="courses">{courses.map(([name, where]) => <li key={name}><strong>{name}</strong>{where}</li>)}</ul>
+        </section>
+
         <section id="sites" className="sites" aria-labelledby="sites-title">
           <h2 id="sites-title">Websites and apps, for clients and for practice</h2>
           {rows.map((row, r) => (
@@ -113,19 +138,6 @@ export default function Page() {
             <summary>Show {earlier.length} more</summary>
             <ul className="names">{earlier.map(([name, what, url]) => <li key={name}>{url ? <a href={url}>{name}</a> : <b>{name}</b>}<span>{what}</span></li>)}</ul>
           </details>
-        </section>
-
-        <section id="skills" className="skills" aria-labelledby="skills-title" data-scene>
-          <h2 id="skills-title">Skills, from the screen down to the servers</h2>
-          <div className="pin">
-            <div className="slot" data-app="skills" aria-hidden="true" />
-            <div className="groups">
-              <dl>{toolbox.map((g, i) => <div key={g.name} data-part={i} data-tone={g.tone}><dt>{g.name}</dt><dd>{g.list.join(", ")}</dd></div>)}</dl>
-              <p><b>Some experience with</b> {someExperience}</p>
-              <p><b>Education</b> {studied.map((s) => <span key={s}>{s}</span>)}</p>
-              <a className="button" href={site.cv} download="Shuja-Ali-CV.pdf">Download CV</a>
-            </div>
-          </div>
         </section>
 
         <section id="contact" className="contact" aria-labelledby="contact-title" data-scene>

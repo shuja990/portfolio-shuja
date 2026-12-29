@@ -2,12 +2,12 @@
 import { useEffect, useRef } from "react"
 import { canShow3D, isCalm } from "@/lib/device"
 
-/** The one 3D canvas of the page. It lies over everything and never takes a click. */
+/** Starts the one 3D canvas of the page. It never takes a click. */
 export function Stage() {
-  const canvas = useRef<HTMLCanvasElement>(null)
+  const home = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const c = canvas.current
-    if (!c) return
+    const own = home.current
+    if (!own) return
     let clean = () => {}
     let gone = false
     const load = async () => {
@@ -16,7 +16,12 @@ export function Stage() {
         const { Layers } = await import("@/three/layers")
         await document.fonts.ready
         if (gone) return
-        const stage = new Layers(c, isCalm())
+        // Made by hand, because it moves around in the page.
+        const c = document.createElement("canvas")
+        c.className = "stage"
+        c.setAttribute("aria-hidden", "true")
+        own.append(c)
+        const stage = new Layers(c, own, isCalm(), () => clean())
         const stop = new AbortController()
         const on = { passive: true, signal: stop.signal } as const
         const root = document.documentElement
@@ -28,12 +33,13 @@ export function Stage() {
         }
         const size = new ResizeObserver(() => {
           stage.resize()
-          stage.go()
         })
-        size.observe(c)
         size.observe(document.body)
+        addEventListener("resize", () => stage.resize(), on)
+        let scene: HTMLElement | null | undefined // the one with a part that is pointed at
         addEventListener("scroll", () => {
-          document.querySelectorAll<HTMLElement>("[data-over]").forEach((s) => delete s.dataset.over)
+          if (scene) delete scene.dataset.over
+          scene = null
           stage.go()
         }, on)
         addEventListener("load", stage.go, { ...on, capture: true }) // pictures that arrive late
@@ -45,8 +51,10 @@ export function Stage() {
         // Pointing at a part lifts it out.
         const over = (e: Event) => {
           const part = (e.target as Element).closest?.<HTMLElement>("[data-part]")
-          const scene = part?.closest<HTMLElement>("[data-scene]")
-          document.querySelectorAll<HTMLElement>("[data-over]").forEach((s) => s !== scene && delete s.dataset.over)
+          const next = part?.closest<HTMLElement>("[data-scene]")
+          if (!next && !scene) return
+          if (scene && scene !== next) delete scene.dataset.over
+          scene = next
           if (scene) scene.dataset.over = part!.dataset.part
           stage.go()
         }
@@ -69,5 +77,5 @@ export function Stage() {
       clean()
     }
   }, [])
-  return <canvas ref={canvas} className="stage" aria-hidden="true" />
+  return <div ref={home} />
 }

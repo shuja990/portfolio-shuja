@@ -20,9 +20,9 @@ export const toolbox: { name: string; tone: Part["tone"]; list: string[] }[] = [
   { name: "Testing", tone: "steel", list: ["Test-driven development", "Jest", "Playwright"] },
 ]
 export const someExperience = "FastAPI, AWS Lambda, CloudWatch, Sentry, Google Cloud, Azure"
-export const studied = [
-  "BSc Software Engineering, COMSATS University Islamabad, 2018 to 2022",
-  "Python for Data Engineering, Coursera",
-  "Python for Applied Data Science, Coursera",
-  "Complete Web Developer Bootcamp, Udemy",
+export const degree = { from: 2018, when: "2018 to 2022", name: "BSc in Software Engineering", where: "COMSATS University Islamabad" }
+export const courses = [
+  ["Python for Data Engineering", "Coursera"],
+  ["Python for Applied Data Science", "Coursera"],
+  ["Complete Web Developer Bootcamp", "Udemy"],
 ]

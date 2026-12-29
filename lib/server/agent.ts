@@ -27,7 +27,7 @@ How to answer
 
 Your tools
 - search_work: the notes for the visitor's own words are already below. Search again when the question has several parts (call it once for each part, all at the same time) or when the notes below don't cover it.
-- compare_job_ad: when the visitor pastes a job ad or asks about a fit for listed skills. Pass every skill the ad names. Its result comes from the full CV and is always right, also when no note mentions the skill. Say how many match, and name what is missing, exactly as the result says.
+- compare_job_ad: when the visitor pastes a job ad or asks about a fit for listed skills. Pass every skill the ad names. Its result comes from the full CV and is always right, also when no note mentions the skill. Say how many match, and name what is missing, exactly as the result says. If there is no readable skill in it, for example only random letters or an empty ad, do not use this tool. Say that you could not find a skill or a job ad in it, and ask the visitor to paste the ad.
 - show_project: when the answer is mainly about one of LifePilot, the Formula 1 chatbot, domquake or the Resume Agent, or the visitor asks to see it.
 - write_email: only when the visitor wants to contact or hire Shuja, or asks for a message. It prepares a draft. You cannot send it. The visitor decides.`
 
@@ -42,6 +42,12 @@ const TOOLS = [
   tool("show_project", "Give the visitor a button to a project further down the page.", { project: { type: "string", enum: PROJECTS } }),
   tool("write_email", "Prepare an email to Shuja for the visitor to approve.", { subject: text("Subject line"), message: text("The message, written as the visitor, plain and short, without placeholders") }),
 ]
+
+/** With an empty job ad the model can take skills from the notes. In a short text at least one of them has to be there. */
+function madeUp(skills: string[], input: Ask) {
+  const said = [input.question, ...(input.history ?? []).map((h) => h.question)].join(" ").toLowerCase()
+  return input.question.length < 80 && !skills.some((s) => (s.toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? []).some((word) => said.includes(word)))
+}
 
 export async function runAgent(input: Ask, opts: { models: Model[]; why?: "limit" | "fast"; left: number | null; signal: AbortSignal; send: (e: MachineEvent) => void }): Promise<number> {
   const began = Date.now()
@@ -96,7 +102,9 @@ export async function runAgent(input: Ask, opts: { models: Model[]; why?: "limit
             case "search_work":
               return look(String(args.query ?? "").slice(0, 300), 4)
             case "compare_job_ad": {
-              const result = compareSkills(Array.isArray(args.skills) ? args.skills.map(String) : [])
+              const skills = Array.isArray(args.skills) ? args.skills.map(String) : []
+              if (madeUp(skills, input)) return "The visitor's text has no job ad and no skills in it. Say that, and ask them to paste the ad."
+              const result = compareSkills(skills)
               send({ type: "job", have: result.have, missing: result.missing })
               const list = (names: string[]) => names.join(", ") || "none"
               const total = result.have.length + result.missing.length

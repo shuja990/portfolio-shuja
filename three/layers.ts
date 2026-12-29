@@ -4,13 +4,13 @@ import { work, type Part } from "@/content/projects"
 import { pieces } from "@/content/knowledge"
 import { find, textOf } from "@/components/ask/use-ask"
 import { listen, now } from "@/lib/live"
-import { H, W, drawChat, drawIdea, drawPart } from "./draw"
+import { H, TONES, W, drawChat, drawIdea, drawPart } from "./draw"
 
 /**
  * One product in 3D: its screen in front, and behind it the parts that make it
  * work. The same object moves through the whole page. Every `[data-app]` in the
  * page is a place where it can stand, and scrolling decides which one, how far
- * it is open and which part is lifted out.
+ * it is open and which part is lifted out. The page itself always scrolls.
  */
 type Printed = Omit<Part, "text">
 const screen = (name = "The screen"): Printed => ({ name, tone: "paper" })
@@ -33,9 +33,11 @@ const FAR = 10
 /** The colour of a layer seen from the side. */
 const EDGES = { paper: "#cfd6d9", ink: "#4a3039", red: "#a5190b", steel: "#87959b" }
 
-/** The prints have a little more detail than the screen can show, so that text stays sharp. */
+/** Screens are printed with all the detail of the pictures. The other layers have large text and need less. */
 const DETAIL = 1600 / W
-const DETAIL_PHONE = 1.25
+const DETAIL_LESS = 1.25
+/** How many pixels the 3D part may have at most, so that a large screen does not get slow. */
+const MOST_PIXELS = 2.6e6
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x))
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x))
@@ -44,7 +46,7 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 type Place = { slot: HTMLElement; scene: HTMLElement; app: string; parts: HTMLElement[] }
 type Pose = { x: number; y: number; w: number; h: number; open: number; step: number; app: string }
 type Panel = { group: THREE.Group; face: THREE.MeshLambertMaterial; body: THREE.MeshLambertMaterial; up: number; out: number; bright: number }
-type Prints = { list: THREE.CanvasTexture[]; used: number; source?: HTMLImageElement | HTMLVideoElement | null; frame: number }
+type Prints = { list: (THREE.CanvasTexture | null)[]; keys: string[]; source?: HTMLImageElement | HTMLVideoElement | null; film?: THREE.VideoTexture; film_at?: number }
 
 function plate(w: number, h: number, r: number) {
   const s = new THREE.Shape()
@@ -66,7 +68,7 @@ export class Layers {
   private ball: THREE.Mesh
   private prints = new Map<string, Prints>()
   private places: Place[] = []
-  private size = { w: 0, h: 0 }
+  private size = { w: 0, h: 0, cw: 0, ch: 0 }
   private open = 0
   private at = 0 // where the ball is, counted in layers
   private pointer = { x: 0, y: 0, sx: 0, sy: 0 }
@@ -74,15 +76,20 @@ export class Layers {
   private going = false
   private last = 0
   private shown = false
-  private slow = 0
+  private times: number[] = []
+  private level = 0
+  private input = 0 // when the visitor last scrolled or pointed
+  private drawn = 0
+  private dirty = true
   private before: number[] = []
+  private blanks = new Map<string, THREE.CanvasTexture>()
+  private waiting = 0
+  private idea: ReturnType<typeof setTimeout> | null = null
   private stopListening: () => void
   private frameId = 0
 
-  constructor(private canvas: HTMLCanvasElement, private calm: boolean) {
+  constructor(private canvas: HTMLCanvasElement, private home: HTMLElement, private calm: boolean, private giveUp: () => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true })
-    // Turned text needs more pixels than flat text, also on an ordinary screen.
-    this.renderer.setPixelRatio(clamp(devicePixelRatio, 1.5, 2))
     this.renderer.shadowMap.enabled = true
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
 
@@ -119,8 +126,12 @@ export class Layers {
     this.ball.castShadow = true
     this.body.add(this.rod, this.ball)
     this.stopListening = listen((what) => {
-      this.prints.get(what === "turn" ? "site" : "idea")?.list.forEach((_, i) => this.print(what === "turn" ? "site" : "idea", i))
-      this.go()
+      // Words can arrive or be typed faster than it makes sense to print them.
+      this.idea ??= setTimeout(() => {
+        this.idea = null
+        for (const app of ["site", "idea"]) this.prints.get(app)?.list.forEach((t, i) => t && this.print(app, i))
+        this.go()
+      }, what === "turn" ? 90 : 140)
     })
   }
 
@@ -131,13 +142,28 @@ export class Layers {
       return { slot, scene, app: slot.dataset.app!, parts: [...scene.querySelectorAll<HTMLElement>("[data-part]")] }
     })
   }
+  /** The canvas is only as large as the largest place, not as large as the window. */
   resize() {
-    const { clientWidth: w, clientHeight: h } = this.canvas
-    if (!w || !h || (w === this.size.w && h === this.size.h)) return
-    this.size = { w, h }
-    this.renderer.setSize(w, h, false)
+    const [w, h] = [document.documentElement.clientWidth, innerHeight]
+    const boxes = this.places.map((p) => [p.slot.clientWidth, p.slot.clientHeight])
+    const cw = Math.min(w, Math.ceil(Math.max(...boxes.map((b) => b[0])) * 1.06))
+    const ch = Math.ceil(Math.max(...boxes.map((b) => b[1])) * 1.08)
+    if (!cw || !ch) return
+    const same = Math.abs(cw - this.size.cw) < 2 && Math.abs(ch - this.size.ch) < 2
+    this.size = same ? { ...this.size, w, h } : { w, h, cw, ch }
+    if (!same) this.sharpen()
     this.camera.aspect = w / h
+    this.dirty = true
     this.go()
+  }
+  /** Sets how many pixels are drawn. A slow computer gets fewer, but never so few that text gets blurred. */
+  private sharpen() {
+    const { cw, ch } = this.size
+    // Turned text needs more pixels than flat text, also on an ordinary screen.
+    const best = Math.min(clamp(devicePixelRatio, 1.5, 2), Math.max(1.25, Math.sqrt(MOST_PIXELS / (cw * ch))))
+    this.renderer.setPixelRatio([best, Math.max(1.25, best * 0.8), devicePixelRatio > 1 ? 1.25 : 1][this.level])
+    this.renderer.setSize(cw, ch)
+    this.dirty = true
   }
   move(x: number, y: number) {
     this.pointer.x = (x / this.size.w) * 2 - 1
@@ -145,53 +171,63 @@ export class Layers {
     this.go()
   }
   go = () => {
+    this.input = performance.now()
     if (this.going) return
     this.going = true
-    this.last = performance.now()
+    this.last = 0
     this.frameId = requestAnimationFrame(this.tick)
   }
   dispose() {
     cancelAnimationFrame(this.frameId)
+    clearTimeout(this.waiting)
+    if (this.idea) clearTimeout(this.idea)
     this.going = true
     this.stopListening()
-    this.prints.forEach((p) => p.list.forEach((t) => t.dispose()))
+    this.prints.forEach((_, app) => this.forget(app))
     this.renderer.dispose()
+    this.canvas.remove()
   }
 
   private tick = (time: number) => {
-    const took = time - this.last
-    const dt = clamp(took / 1000, 0.001, 0.05)
+    const took = this.last ? time - this.last : 16
     this.last = time
-    // A weak graphics chip gets fewer pixels, but never so few that text gets blurred.
-    this.slow = took > 45 ? this.slow + 1 : Math.max(0, this.slow - 3)
-    const least = devicePixelRatio > 1 ? 1.5 : 1
-    if (this.slow > 60 && this.renderer.getPixelRatio() > least) {
-      this.slow = 0
-      this.renderer.setPixelRatio(least)
-      this.renderer.setSize(this.size.w, this.size.h, false)
+    this.watch(took)
+    if (this.level > 2) return
+    // The ball alone does not need every frame. That leaves time for the rest of the page.
+    const quiet = time - this.input > 400 && this.app === "site"
+    let on = true
+    if (!quiet || time - this.drawn > 30) {
+      on = this.draw(clamp((time - this.drawn) / 1000, 0.001, 0.05))
+      this.drawn = time
     }
-    const seen = this.draw(dt)
-    this.going = seen && !document.hidden
+    this.going = on && !document.hidden
     if (this.going) this.frameId = requestAnimationFrame(this.tick)
+  }
+  /** Counts how long frames take and makes the 3D part lighter when it is too much for this computer. */
+  private watch(took: number) {
+    if (took > 400) return // another tab, or the page was still loading
+    this.times.push(took)
+    if (this.times.length < 30) return
+    const middle = [...this.times].sort((a, b) => a - b)[15]
+    this.times = []
+    if (this.level < 2 ? middle < 27 : middle < 120) return
+    this.level++
+    if (this.level > 2) return this.giveUp()
+    this.renderer.shadowMap.enabled = false
+    this.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.material.needsUpdate = true })
+    this.sharpen()
   }
 
   /** How one place wants the product to look at this scroll position. */
   private wish(p: Place): Pose {
     const box = p.slot.getBoundingClientRect()
-    const scene = p.scene.getBoundingClientRect()
     const { h } = this.size
-    const n = Math.max(1, p.parts.length)
     let step = 0
     let open = 1
     if (p.app === "site") step = -1
     else if (p.app === "idea") {
       step = -1
       open = 1 - smooth((h * 0.75 - box.top) / (h * 0.55))
-    } else if (scene.height > h * 1.4 && getComputedStyle(p.slot.parentElement!).position === "sticky") {
-      // The section stands still while the parts are shown one after the other.
-      const through = clamp(-scene.top / (scene.height - h))
-      step = Math.min(n - 1, Math.floor(through * n))
-      if (p.app !== "skills") open = smooth((through * n - 0.72) / 0.5)
     } else {
       // The texts scroll by next to the product, or under it on a phone.
       const beside = p.parts[0]?.getBoundingClientRect().left > box.left + box.width / 2
@@ -239,9 +275,10 @@ export class Layers {
       // It turns until only its edge is left, and comes back as the next product.
       spin = this.calm ? 0 : (t < 0.5 ? -t : 1 - t) * Math.PI
     }
-    const seen = pose.y + pose.h > -40 && pose.y - pose.h < h + 40
+    const seen = pose.y + pose.h / 2 > -60 && pose.y - pose.h / 2 < h + 60
+    this.stand(way > 0 ? null : this.places[from].slot, pose)
+    this.prepare(from)
     if (!seen) {
-      if (this.shown) this.renderer.clear()
       this.shown = false
       return false
     }
@@ -295,26 +332,47 @@ export class Layers {
       box.t = Math.max(box.t, spot.y * near)
     }
     const unit = Math.min(pose.w / (box.r - box.l + 0.06), pose.h / (box.t - box.b + 0.1))
+    const { cw, ch } = this.size
     const perPixel = (2 * FAR * Math.tan(((FOV / 2) * Math.PI) / 180)) / h
     const size = unit * perPixel
     this.body.scale.setScalar(size)
     this.body.position.set((-(box.l + box.r) / 2) * size, (-(box.t + box.b) / 2) * size, 0)
     this.camera.position.set(0, 0, FAR)
-    this.camera.setViewOffset(w, h, w / 2 - pose.x, h / 2 - pose.y, w, h)
+    this.camera.setViewOffset(w, h, (w - cw) / 2, (h - ch) / 2, cw, ch)
 
     const live = pose.app === "site"
     this.rod.visible = this.ball.visible = live && this.open > 0.3
     this.rod.position.set(0.66, -0.4, 0)
     this.rod.scale.setZ(deep + 0.5)
     this.ball.position.set(0.66, -0.4, deep / 2 - this.at * gap + 0.02)
-    this.renderer.render(this.scene, this.camera)
-    // Rest when nothing moves any more. Scrolling, pointing and playing start it again.
-    const moved = [this.open, p.sx, p.sy, pose.x, pose.y, size, ...this.panels.slice(0, n).flatMap((x) => [x.out, x.bright])]
-    const still = moved.every((v, k) => Math.abs(v - (this.before[k] ?? 9)) < 1e-4) && moved.length === this.before.length
-    this.before = moved
-    const source = this.prints.get(pose.app)?.source
-    const playing = source instanceof HTMLVideoElement ? !source.paused : Boolean(source && !source.complete)
-    return !still || playing || (live && !this.calm)
+    // Draw only when something is different. Scrolling alone moves the finished picture with the page.
+    const moved = [this.open, p.sx, p.sy, spin, size, n, this.rod.visible ? this.at : 0, ...this.panels.slice(0, n).flatMap((x) => [x.out, x.up, x.bright])]
+    const still = moved.length === this.before.length && moved.every((v, k) => Math.abs(v - this.before[k]) < 1e-4)
+    const set = this.prints.get(pose.app)
+    const frame = set?.film?.version
+    const film = frame !== undefined && frame !== set!.film_at
+    const fresh = this.dirty
+    if (!still || fresh || film) {
+      this.before = moved
+      this.dirty = false
+      if (film) set!.film_at = frame
+      this.renderer.render(this.scene, this.camera)
+    }
+    const source = set?.source
+    const playing = source instanceof HTMLVideoElement && !source.paused
+    return !still || playing || fresh || (live && !this.calm)
+  }
+
+  /** In its place the canvas is part of the page and scrolls with it. Between two places it lies over the page. */
+  private stand(slot: HTMLElement | null, pose: Pose) {
+    const { canvas } = this
+    const { cw, ch } = this.size
+    const parent = slot ?? this.home
+    if (canvas.parentElement !== parent) parent.append(canvas)
+    canvas.style.position = slot ? "absolute" : "fixed"
+    const [x, y] = slot ? [(slot.clientWidth - cw) / 2, (slot.clientHeight - ch) / 2] : [pose.x - cw / 2, pose.y - ch / 2]
+    const place = `translate(${Math.round(x)}px, ${Math.round(y)}px)`
+    if (canvas.style.transform !== place) canvas.style.transform = place
   }
 
   /** The question on its way: screen, server, notes, AI, and back to the screen. */
@@ -335,81 +393,134 @@ export class Layers {
 
   // ---- What is printed on the layers ----
 
-  private dress(app: string) {
+  private set(app: string) {
     let set = this.prints.get(app)
-    if (!set) {
-      set = { list: APPS[app].map(() => this.paper()), used: 0, frame: 0 }
-      this.prints.set(app, set)
-      APPS[app].forEach((_, i) => this.print(app, i))
-      // Only the last few products stay in the memory of the graphics chip.
-      const old = [...this.prints].sort((x, y) => x[1].used - y[1].used).filter(([k]) => k !== app)
-      while (old.length > 2) {
-        const [name, gone] = old.shift()!
-        gone.list.forEach((t) => t.dispose())
-        this.prints.delete(name)
+    if (!set) this.prints.set(app, (set = { list: APPS[app].map(() => null), keys: [] }))
+    return set
+  }
+  private dress(app: string) {
+    const set = this.set(app)
+    // Normally everything is ready. After a jump the layers are printed one per frame, the screen first.
+    this.printOne(app)
+    const { source } = set
+    if (source instanceof HTMLVideoElement && !source.paused && source.readyState > 1 && !set.film) {
+      // The graphics chip takes the recording directly, without a copy in between.
+      const film = new THREE.VideoTexture(source)
+      this.fine(film)
+      set.film = film
+    }
+    this.panels.forEach((p, i) => {
+      if (i >= set.list.length) return
+      const t = (i === 0 && set.film) || set.list[i] || this.blank(APPS[app][i].tone)
+      if (p.face.map === t) return
+      if (!p.face.map) p.face.needsUpdate = true
+      p.face.map = t
+      this.dirty = true
+    })
+  }
+  /** Prints the neighbours while nothing else is going on, one layer at a time, and forgets the ones far away. */
+  private prepare(at: number) {
+    if (this.waiting) return
+    const near = [at, at + 1, at - 1].map((i) => this.places[i]?.app).filter(Boolean)
+    this.prints.forEach((_, app) => !near.includes(app) && this.forget(app))
+    if (!near.some((a) => this.set(a).list.includes(null))) return
+    const work = () => {
+      this.waiting = 0
+      for (const app of near) {
+        const t = this.printOne(app)
+        if (!t) continue
+        this.renderer.initTexture(t)
+        return this.prepare(at)
       }
     }
-    set.used = performance.now()
-    this.panels.forEach((p, i) => {
-      const t = set.list[i]
-      if (t && p.face.map !== t) {
-        const first = !p.face.map
-        p.face.map = t
-        p.face.needsUpdate = first
-      }
-    })
-    // A recording keeps playing on the first layer.
-    const s = set.source
-    if (s instanceof HTMLVideoElement && !s.paused && performance.now() - set.frame > 60) this.print(app, 0)
-    else if (s && set.frame === 0) this.print(app, 0)
+    this.waiting = "requestIdleCallback" in window ? requestIdleCallback(work, { timeout: 600 }) : Number(setTimeout(work, 60))
   }
-  private paper() {
+  /** Prints the next layer that is still empty. A picture that is not loaded yet comes later. */
+  private printOne(app: string) {
+    const { list } = this.set(app)
+    for (let i = 0; i < list.length; i++) {
+      if (list[i]) continue
+      this.print(app, i)
+      if (list[i]) return list[i]
+    }
+  }
+  private forget(app: string) {
+    const set = this.prints.get(app)
+    set?.list.forEach((t) => t?.dispose())
+    set?.film?.dispose()
+    this.prints.delete(app)
+  }
+  private fine(t: THREE.Texture) {
+    t.colorSpace = THREE.SRGBColorSpace
+    t.generateMipmaps = true
+    t.minFilter = THREE.LinearMipmapLinearFilter
+    t.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy())
+  }
+  /** What a layer looks like for the moment before it is printed. */
+  private blank(tone: Part["tone"]) {
+    let t = this.blanks.get(tone)
+    if (!t) {
+      const c = document.createElement("canvas")
+      c.width = c.height = 4
+      const pen = c.getContext("2d")!
+      pen.fillStyle = TONES[tone].back
+      pen.fillRect(0, 0, 4, 4)
+      t = new THREE.CanvasTexture(c)
+      t.colorSpace = THREE.SRGBColorSpace
+      this.blanks.set(tone, t)
+    }
+    return t
+  }
+  private paper(app: string, i: number) {
     const c = document.createElement("canvas")
-    const detail = this.size.w < 900 ? DETAIL_PHONE : DETAIL
+    const detail = i === 0 && app !== "skills" && this.size.w >= 900 ? DETAIL : DETAIL_LESS
     c.width = W * detail
     c.height = H * detail
     const pen = c.getContext("2d")!
     pen.scale(detail, detail)
     pen.imageSmoothingQuality = "high"
     const t = new THREE.CanvasTexture(c)
-    t.colorSpace = THREE.SRGBColorSpace
-    t.anisotropy = this.renderer.capabilities.getMaxAnisotropy()
+    this.fine(t)
     return t
   }
   private print(app: string, i: number) {
-    const set = this.prints.get(app)
-    const t = set?.list[i]
-    if (!set || !t) return
-    const c = (t.image as HTMLCanvasElement).getContext("2d")!
+    const set = this.set(app)
     const part = APPS[app][i]
-    if (app === "site") this.printSite(c, i)
-    else if (app === "idea" && i === 0) drawIdea(c, now().message)
+    // What will be on it. The same text is never printed twice.
+    let picture: HTMLImageElement | null = null
+    let key = "once"
+    if (app === "site") {
+      const turn = now().turn
+      const seen = turn ? (i === 0 ? [turn.question, textOf(turn)] : i === 1 ? 0 : i === 2 ? find(turn, "model") : find(turn, "search").at(-1)?.hits) : 0
+      key = JSON.stringify(seen ?? 0)
+    } else if (app === "idea" && i === 0) key = now().message
     else if (i === 0 && app !== "skills") {
       const source = (set.source ??= this.places.find((p) => p.app === app)?.slot.querySelector<HTMLImageElement | HTMLVideoElement>("video, img"))
       if (!source) return
-      const video = source instanceof HTMLVideoElement
-      const [sw, sh] = video ? [source.videoWidth, source.videoHeight] : [source.naturalWidth, source.naturalHeight]
-      if (!sw || (video && source.readyState < 2)) {
-        // Not loaded yet. A recording shows its first picture until it plays.
-        if (!video) {
-          source.loading = "eager"
-          return
-        }
-        const poster = this.poster(source)
-        if (!poster.naturalWidth) return
-        c.drawImage(poster, 0, 0, W, H)
-      } else {
-        c.drawImage(source, 0, 0, sw, Math.min(sh, (sw * H) / W), 0, 0, W, H)
-        set.frame = performance.now()
+      // A recording shows its first picture until it plays.
+      picture = source instanceof HTMLVideoElement ? this.poster(source) : source
+      if (!picture.complete || !picture.naturalWidth) {
+        picture.loading = "eager"
+        return
       }
-    } else drawPart(c, part)
+    }
+    if (set.keys[i] === key) return
+    set.keys[i] = key
+    const t = (set.list[i] ??= this.paper(app, i))
+    const c = (t.image as HTMLCanvasElement).getContext("2d")!
+    if (app === "site") this.printSite(c, i)
+    else if (app === "idea" && i === 0) drawIdea(c, now().message)
+    else if (picture) c.drawImage(picture, 0, 0, picture.naturalWidth, Math.min(picture.naturalHeight, (picture.naturalWidth * H) / W), 0, 0, W, H)
+    else drawPart(c, part)
     t.needsUpdate = true
+    this.dirty = true
   }
   private posters = new Map<string, HTMLImageElement>()
   private poster(v: HTMLVideoElement) {
     let img = this.posters.get(v.poster)
     if (!img) {
       img = new Image()
+      img.onload = this.go
       img.src = v.poster
       this.posters.set(v.poster, img)
     }
