@@ -44,7 +44,7 @@ On Vercel the limits are counted in a private Blob store that is connected to th
 - `content/` texts, projects, CV and notes
 - `lib/server/` agent, models, search, limits and their store
 - `components/ask/` question box, answer and trace
-- `three/layers.ts` the 3D product, plain three.js. One canvas for the whole page: every `[data-app]` is a place where it can stand
+- `three/layers.ts` the 3D product, plain three.js. One hidden canvas draws every product, and each `[data-app]` in the page shows its own finished picture
 - `three/draw.ts` what is printed on the layers
 - `components/try.tsx` the small demos next to the jobs
 
