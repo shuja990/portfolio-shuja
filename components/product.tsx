@@ -1,6 +1,7 @@
 "use client"
 import Image from "next/image"
 import { useEffect, useRef, useState } from "react"
+import { Stand } from "@/components/stand"
 import { isCalm } from "@/lib/device"
 
 /**
@@ -22,19 +23,17 @@ export function Product({ name, alt, video }: { name: string; alt: string; video
     eye.observe(v)
     return () => eye.disconnect()
   }, [])
+  if (!video) return <Stand app={name} front={<Image src={`/work/${name}.webp`} alt={alt} width={1600} height={1000} sizes="(max-width: 899px) 92vw, 60vw" />} />
   return (
-    <div className="slot" data-app={name}>
-      {video ? (
-        <>
+    <Stand app={name} front={
           <video ref={clip} src={`/work/${name}.mp4`} poster={`/work/${name}.webp`} width={1600} height={1000} muted loop playsInline preload="none" aria-label={`Screen recording. ${alt}`} onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} />
+    }>
           <button className="pause" onClick={() => {
             const v = clip.current
             stopped.current = playing
             if (playing) v?.pause()
             else void v?.play()
           }}>{playing ? "Pause the recording" : "Play the recording"}</button>
-        </>
-      ) : <Image src={`/work/${name}.webp`} alt={alt} width={1600} height={1000} sizes="(max-width: 899px) 92vw, 60vw" />}
-    </div>
+    </Stand>
   )
 }

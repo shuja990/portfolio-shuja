@@ -71,7 +71,7 @@ export const pieces: Piece[] = [
   // Frontend
   { id: "react", group: "frontend", title: "React and Next.js", url: cv, text: "Shuja builds frontends with React and Next.js, including the App Router, server rendering and static pages, with Redux Toolkit, React Query, Tailwind CSS, shadcn/ui and Mantine." },
   { id: "typescript", group: "frontend", title: "TypeScript", url: cv, text: "Shuja moved whole JavaScript codebases to TypeScript with strict types between the frontend and the API. LifePilot, the Resume Agent, PR Review and the Formula 1 chatbot are all written in TypeScript." },
-  { id: "threejs", group: "frontend", title: "3D with three.js", text: "The 3D products on this page are drawn with three.js. Each one shows a real screen that opens up into the parts behind it: agents, search, checks and data." },
+  { id: "css3d", group: "frontend", title: "3D on this page", text: "The 3D products on this page are built with CSS 3D and TypeScript, without a 3D library, so they stay smooth on slow computers. Each one shows a real screen that opens up into the parts behind it: agents, search, checks and data." },
   { id: "mobile", group: "frontend", title: "Mobile apps", url: cv, text: "Shuja develops mobile apps with React Native in the current job at Bitsol. Earlier, as technical lead at Ropstam, Shuja owned the architecture of projects that included mobile apps." },
   { id: "testing", group: "frontend", title: "Testing", url: cv, text: "Shuja writes tests first at Bitsol (TDD) and uses Jest, Playwright, Puppeteer and Postman. Shuja also published domquake, a testing tool for other developers." },
 
@@ -111,7 +111,7 @@ export const pieces: Piece[] = [
   { id: "m-pins", group: "site", title: "What the notes are", text: "The agent has 80 short notes about Shuja's work, taken from the CV, public projects and Shuja's own answers. The search compares the meaning of a question with the meaning of every note and gives the closest ones to the AI model." },
   { id: "m-fail", group: "site", title: "What happens when it breaks", text: "If the first AI model fails, or is slow to start, a model from another company takes over. If the search by meaning is too slow, it searches by words. If all AI is off, it shows the matching texts without an answer." },
   { id: "m-email", group: "site", title: "What it may do", text: "The agent on this site can write an email to Shuja, but it cannot send it. Only the visitor can, by pressing Yes, send it." },
-  { id: "m-code", group: "site", title: "The code of this site", url: `${gh}/portfolio-shuja`, text: "The code of this site is public on GitHub in shuja990/portfolio-shuja. It uses Next.js, TypeScript, three.js, and AI models from OpenAI, Anthropic and Google, and runs on Vercel." },
+  { id: "m-code", group: "site", title: "The code of this site", url: `${gh}/portfolio-shuja`, text: "The code of this site is public on GitHub in shuja990/portfolio-shuja. It uses Next.js, TypeScript, CSS 3D, and AI models from OpenAI, Anthropic and Google, and runs on Vercel." },
 ]
 
 export const byId = new Map(pieces.map((p) => [p.id, p]))

@@ -44,8 +44,8 @@ On Vercel the limits are counted in a private Blob store that is connected to th
 - `content/` texts, projects, CV and notes
 - `lib/server/` agent, models, search, limits and their store
 - `components/ask/` question box, answer and trace
-- `three/layers.ts` the 3D product, plain three.js. One hidden canvas draws every product, and each `[data-app]` in the page shows its own finished picture
-- `three/draw.ts` what is printed on the layers
+- `stack/stack.ts` the 3D products: CSS 3D, no library. It says where the layers of each `[data-app]` go, and the browser moves them. Add `?flat` to the address to see the page without 3D
+- `stack/draw.ts` what is printed on the layers
 - `components/try.tsx` the small demos next to the jobs
 
 The font is [Mona Sans](https://github.com/github/mona-sans) under the SIL Open Font License.

@@ -2,6 +2,7 @@ import Image from "next/image"
 import { AskAgent } from "@/components/ask"
 import { ContactForm } from "@/components/contact-form"
 import { Product } from "@/components/product"
+import { Stand } from "@/components/stand"
 import { Stage } from "@/components/stage"
 import { AskLeaflet, FillForm, FindSlow, PayTwice, ReviewCode, TwoEditors } from "@/components/try"
 import { courses, degree, jobs, someExperience, toolbox } from "@/content/cv"
@@ -74,7 +75,7 @@ export default function Page() {
         <section id="skills" className="skills" aria-labelledby="skills-title" data-scene>
           <h2 id="skills-title">Skills, from the screen down to the servers</h2>
           <div className="pin">
-            <div className="slot" data-app="skills" aria-hidden="true" />
+            <Stand app="skills" hidden />
             <div className="groups">
               <dl>{toolbox.map((g, i) => <div key={g.name} data-part={i} data-tone={g.tone}><dt>{g.name}</dt><dd>{g.list.join(", ")}</dd></div>)}</dl>
               <p><b>Some experience with</b> {someExperience}</p>
@@ -143,7 +144,7 @@ export default function Page() {
         <section id="contact" className="contact" aria-labelledby="contact-title" data-scene>
           <div className="side">
             <h2 id="contact-title">Tell me what you need built</h2>
-            <div className="slot" data-app="idea" aria-hidden="true" />
+            <Stand app="idea" hidden />
           </div>
           <div>
             <ContactForm />

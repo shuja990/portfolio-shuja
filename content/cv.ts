@@ -11,7 +11,7 @@ export const jobs: { from: number; when: string; job: string; where: string; did
 
 /** Every group is one layer of a product, from the screen to the servers. */
 export const toolbox: { name: string; tone: Part["tone"]; list: string[] }[] = [
-  { name: "Frontend", tone: "paper", list: ["TypeScript", "React", "Next.js", "React Native", "Redux Toolkit", "React Query", "Tailwind CSS", "shadcn/ui", "three.js"] },
+  { name: "Frontend", tone: "paper", list: ["TypeScript", "React", "Next.js", "React Native", "Redux Toolkit", "React Query", "Tailwind CSS", "shadcn/ui"] },
   { name: "Backend", tone: "ink", list: ["Node.js", "Express", "NestJS", "Python", "GraphQL", "REST APIs", "WebSockets", "Background jobs"] },
   { name: "AI", tone: "red", list: ["RAG", "AI agents", "Agent skills and plugins", "OpenAI, Claude and Gemini APIs", "LangChain", "FAISS", "Pinecone", "pgvector", "Prompt caching"] },
   { name: "Data", tone: "steel", list: ["PostgreSQL", "MongoDB", "Redis"] },

@@ -1,5 +1,6 @@
 "use client"
 import Image from "next/image"
+import { Stand } from "@/components/stand"
 import { useRef, useState, type FormEvent, type ReactNode } from "react"
 import { Answer } from "./answer"
 import { Trace } from "./trace"
@@ -74,9 +75,9 @@ export function AskAgent({ children }: { children: ReactNode }) {
 
       <div className="right">
         <figure ref={place}>
-          <div className="slot" data-app="site">
+          <Stand app="site">
             <Image src="/work/site.webp" alt="This site as four layers: the screen with a question and its answer, the server with its limits, the AI, and the notes about my work." width={1400} height={1120} priority />
-          </div>
+          </Stand>
           <figcaption>This site, taken apart. Your question goes through all four layers.</figcaption>
         </figure>
         {asked && <Trace turn={turn} open={inside} breaks={breaks} onBreak={toggle} onAgain={() => submit(turn.question)} onOpen={() => setInside(!inside)} />}
