@@ -1,0 +1,12 @@
+# The portfolio has moved. Delete this file to show the old site here again.
+[[redirects]]
+  from = "/resume.pdf"
+  to = "https://shuja-ali.vercel.app/resume.pdf"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "https://shuja-ali.vercel.app/"
+  status = 301
+  force = true
