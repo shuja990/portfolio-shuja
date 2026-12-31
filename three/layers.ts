@@ -53,6 +53,7 @@ function follow(s: Soft, to: number, speed: number, dt: number) {
   const fade = Math.exp(-speed * dt)
   s.x = to + (off + push) * fade
   s.v = (s.v - speed * push) * fade
+  if (Math.abs(s.x - to) < 0.003 && Math.abs(s.v) < 0.04) [s.x, s.v] = [to, 0]
   return s.x
 }
 
@@ -104,6 +105,8 @@ export class Layers {
   private pending: { place: Place; fence: WebGLSync | null; since: number } | null = null
   private next: Place | null = null // a place further down that is ready for its first picture
   private latest = -1 // the place that was drawn last
+  private settled = false // no product is moving any more
+  private effort = 16 // how long the last picture took
   private flowed = 0 // when the page last moved
   private main = 0 // the place nearest to the middle of the window
   private over = false
@@ -241,14 +244,16 @@ export class Layers {
     this.last = time
     this.collect(time)
     if (this.level > 2) return
-    // During a flick the finished pictures just pass by. A slow computer draws only when the page hardly moves.
+    // While the page moves, the finished pictures just move with it. Scrolling needs the graphics chip for itself.
     this.speed = mix(this.speed, Math.abs(scrollY - this.scrolled) / Math.max(8, took), 0.5)
     if (this.scrolled !== scrollY) this.flowed = time
     this.scrolled = scrollY
-    if (this.speed > (this.level ? 1.2 : 2)) this.rush = time + 90
+    if (this.speed > (this.level ? 0.02 : 0.3)) this.rush = time + (this.level ? 120 : 80)
     const rushing = time < this.rush
+    if (rushing) this.settled = false
 
-    const rest = this.level > 0 && !this.only && !rushing && time - this.input > 250
+    // The sharp picture comes when the movement is over, not in the middle of it.
+    const rest = this.level > 0 && !this.only && !rushing && this.settled
     if (rest !== this.sharp && !rushing && !this.pending) {
       this.sharp = rest
       this.sharpen()
@@ -257,8 +262,8 @@ export class Layers {
     // The ball alone does not need every frame. That leaves time for the rest of the page.
     const quiet = time - this.input > 400 && this.only
     let on = true
-    if (!rushing && time - this.drawn > (rest ? 120 : quiet || this.level ? 30 : 0)) {
-      on = this.draw(clamp((time - this.drawn) / 1000, 0.001, rest ? 0.12 : 0.05))
+    if (!rushing && time - this.drawn > (rest ? clamp(this.effort * 1.5, 33, 250) : quiet || this.level > 1 ? 30 : 0)) {
+      on = this.draw(clamp((time - this.drawn) / 1000, 0.001, 0.05))
       this.drawn = time
     }
     // A slow computer still has the sharp picture to draw.
@@ -276,7 +281,8 @@ export class Layers {
     if (fence) gl.deleteSync(fence)
     this.pending = null
     this.show(place)
-    this.watch(time - since)
+    this.effort = time - since
+    this.watch(this.effort)
   }
   /** Counts how long pictures take and makes the 3D part lighter when it is too much for this computer. */
   private watch(took: number) {
@@ -285,11 +291,13 @@ export class Layers {
     if (this.times.length < 12) return
     const middle = [...this.times].sort((a, b) => a - b)[6]
     this.times = []
-    if (this.level < 2 ? middle < 42 : middle < 400) return
+    if (middle < [24, 42, 400][this.level]) return
     this.level++
     if (this.level > 2) return this.giveUp()
-    this.renderer.shadowMap.enabled = false
-    this.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.material.needsUpdate = true })
+    if (this.level === 2) {
+      this.renderer.shadowMap.enabled = false
+      this.scene.traverse((o) => { if (o instanceof THREE.Mesh) o.material.needsUpdate = true })
+    }
     this.sharpen()
     this.places.forEach((p) => (p.dirty = true))
   }
@@ -336,6 +344,7 @@ export class Layers {
     follow(p.sx, p.x, 6, dt)
     follow(p.sy, p.y, 6, dt)
     let more = false
+    this.settled = true
     if (this.next && !this.pending) {
       const { next } = this
       this.next = null
@@ -348,6 +357,7 @@ export class Layers {
       // The picture that is there stays until everything new is ready.
       if (!this.ready(place.app)) {
         this.printOne(place.app)
+        this.settled = false
         more = true
         continue
       }
@@ -365,7 +375,7 @@ export class Layers {
       s.v = 0
       return (s.x = to)
     }
-    const open = go(place.open, pose.open, 9)
+    const open = go(place.open, pose.open, 11)
     const gap = mix(0.045, app === "site" ? 0.62 : n > 4 ? 0.34 : 0.52, open)
     const { sx, sy } = this.pointer
     const turn = mix(-0.1, app === "site" ? TURN - 0.12 : TURN, open) + go(place.turn, pose.turn * (1 - open), 8) + (this.calm ? 0 : sx.x * 0.06)
@@ -381,7 +391,8 @@ export class Layers {
 
     // Draw only when something is different. Scrolling alone moves the finished picture with the page.
     const moved = [open, turn, tilt, live && open > 0.3 ? this.at : 0, ...layers.flatMap((l) => [l.out.x, l.up.x, l.bright.x])]
-    const still = moved.length === place.before.length && moved.every((v, k) => Math.abs(v - place.before[k]) < 2e-4)
+    const still = moved.length === place.before.length && moved.every((v, k) => Math.abs(v - place.before[k]) < 1e-4)
+    if (!still) this.settled = false
     const set = this.prints.get(app)
     const frame = set?.film?.version
     const film = frame !== undefined && frame !== set!.film_at
@@ -526,8 +537,9 @@ export class Layers {
     if (this.waiting) return
     const near = [at, at + 1, at - 1].map((i) => this.places[i]?.app).filter(Boolean)
     const first = this.places.find((p) => !p.painted && !near.includes(p.app)) ?? null
-    this.prints.forEach((_, app) => !near.includes(app) && app !== first?.app && this.forget(app))
-    const todo = near.find((a) => !this.ready(a)) ?? this.places.find((p) => !p.painted)?.app
+    // A computer keeps all prints, so nothing has to be made again. A phone has less memory for them.
+    if (this.size.w < 900) this.prints.forEach((_, app) => !near.includes(app) && app !== first?.app && this.forget(app))
+    const todo = near.find((a) => !this.ready(a)) ?? this.places.find((p) => !p.painted || (this.size.w >= 900 && !this.ready(p.app)))?.app
     if (!todo) return
     const work = () => {
       this.waiting = 0
@@ -616,8 +628,13 @@ export class Layers {
       if (!source) return
       // A recording shows its first picture until it plays.
       picture = source instanceof HTMLVideoElement ? this.poster(source) : source
-      if (!picture.complete || !picture.naturalWidth) {
-        picture.loading = "eager"
+      // Unpacked in the background, because that takes long for a large picture.
+      if (!this.unpacked.has(picture)) {
+        if (this.unpacking.has(picture)) return
+        const img = picture
+        this.unpacking.add(img)
+        img.loading = "eager"
+        void img.decode().then(() => { this.unpacked.add(img); this.wake() }, () => {}).finally(() => this.unpacking.delete(img))
         return
       }
     }
@@ -630,8 +647,12 @@ export class Layers {
     else if (picture) c.drawImage(picture, 0, 0, picture.naturalWidth, Math.min(picture.naturalHeight, (picture.naturalWidth * H) / W), 0, 0, W, H)
     else drawPart(c, part)
     t.needsUpdate = true
+    // Once it is on the graphics chip, the copy in memory is not needed. Only these two can change later.
+    if (app !== "site" && app !== "idea") t.onUpdate = () => { c.canvas.width = c.canvas.height = 0; t.onUpdate = () => {} }
     this.places.forEach((p) => { if (p.app === app) p.dirty = true })
   }
+  private unpacked = new WeakSet<HTMLImageElement>()
+  private unpacking = new WeakSet<HTMLImageElement>()
   private posters = new Map<string, HTMLImageElement>()
   private poster(v: HTMLVideoElement) {
     let img = this.posters.get(v.poster)
