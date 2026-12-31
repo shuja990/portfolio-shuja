@@ -7,7 +7,7 @@ import type { ReactNode } from "react"
 export function Stand({ app, children, front, hidden }: { app: string; children?: ReactNode; front?: ReactNode; hidden?: boolean }) {
   return (
     <div className="slot" data-app={app} aria-hidden={hidden}>
-      <div className="sway"><div className="box">{front && <div className="plate">{front}</div>}</div></div>
+      <div className="fly"><div className="turn"><div className="box">{front && <div className="plate">{front}</div>}</div></div></div>
       {children}
     </div>
   )

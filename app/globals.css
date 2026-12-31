@@ -43,12 +43,17 @@ button, summary { cursor: pointer; }
 main { position: relative; overflow-x: clip; }
 .slot { position: relative; }
 .slot img, .slot video { width: 100%; height: 100%; object-fit: contain; }
-.sway, .box, .plate { width: 100%; height: 100%; }
-[data-app="site"] .sway, :root:not([data-stage]) [data-app="skills"] .sway { position: absolute; inset: 0; }
+.fly, .turn, .box, .plate { width: 100%; height: 100%; }
+[data-app="site"] .fly, :root:not([data-stage]) [data-app="skills"] .fly { position: absolute; inset: 0; }
 
 /* The layers of a product. The browser moves them, stack/stack.ts says where to. */
 [data-stage] .slot > img { opacity: 0; }
-[data-stage] .sway { position: absolute; inset: 0; z-index: 5; pointer-events: none; transform-style: preserve-3d; }
+[data-stage] .fly { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+[data-stage] .slot[data-off] .fly { display: none; }
+[data-stage] .turn { transform-style: preserve-3d; }
+/* In front of the headings and of the place it flies to */
+[data-stage] .slot.slot[data-flying] { z-index: 5; }
+[data-stage] .slot[data-flying] .box, [data-stage] .slot[data-flying] .plate { transition-duration: 0.45s; }
 [data-stage] .box { position: absolute; left: 50%; top: 50%; width: calc(var(--tall) * 1.6); height: var(--tall); margin: calc(var(--tall) * -0.5) calc(var(--tall) * -0.8); transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1); }
 [data-stage] .plate { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform 0.8s cubic-bezier(0.25, 0.8, 0.25, 1), translate 0.5s ease-in-out, visibility 0s; }
 [data-stage] .plate > * { position: absolute; }
@@ -56,21 +61,12 @@ main { position: relative; overflow-x: clip; }
 /* 24 of 640 parts more than the layer: room for its printed side */
 [data-stage] .plate > .print { left: 0; bottom: 0; width: calc(100% + var(--tall) * 0.0375); height: 103.75%; }
 /* Behind a closed product nobody can see them, so the browser does not have to draw them. */
-[data-stage] .slot[data-open="false"] .plate:nth-child(n + 3) { visibility: hidden; transition-delay: 0s, 0s, 0.7s; }
+[data-stage] .slot[data-open="false"]:not([data-flying]) .plate:nth-child(n + 3) { visibility: hidden; transition-delay: 0s, 0s, 0.7s; }
 .rod, .ball { position: absolute; left: 50%; top: 50%; }
+[data-open="false"] .rod, [data-open="false"] .ball { visibility: hidden; }
 .rod { height: calc(var(--tall) * 0.018); margin-top: calc(var(--tall) * -0.009); translate: -50% 0; background: #d5dbdd; }
 .ball { width: calc(var(--tall) * 0.116); height: calc(var(--tall) * 0.116); margin: calc(var(--tall) * -0.058); border-radius: 50%; background: var(--red); transition: translate 0.6s cubic-bezier(0.6, 0, 0.3, 1); }
 [data-still] *, [data-still] *::before, [data-still] *::after { transition: none !important; }
-
-/* Scrolling itself turns a product a little: it arrives from the side and leaves to the other. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    [data-scene] { view-timeline: --scene block; }
-    [data-stage] .sway { animation: sway linear both; animation-timeline: --scene; }
-  }
-}
-[data-app="skills"], [data-app="idea"], [data-app="site"] { --in: -12deg; }
-@keyframes sway { from { rotate: y var(--in, -34deg); } 25% { rotate: y -5deg; } 50% { rotate: y 0deg; } 75% { rotate: y 5deg; } to { rotate: y 26deg; } }
 
 /* ---------- Introduction and agent ---------- */
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); min-height: 100svh; padding: 0 var(--side); background: radial-gradient(58rem 46rem at 72% 48%, var(--wine-lit), transparent 74%) var(--wine); color: #fff; }
@@ -149,7 +145,7 @@ h1 { font-size: clamp(2.6rem, 4.7vw, 4.6rem); }
 .deep dt { font-weight: 640; }
 
 /* ---------- Work ---------- */
-.words, .groups, .work > h2, .skills h2, .contact h2, .contact form { position: relative; z-index: 6; }
+.words, .groups, .skills h2, .contact h2, .contact form { position: relative; z-index: 6; }
 .work { padding: clamp(7rem, 12vw, 10rem) var(--side) 0; }
 .work > h2 { max-width: 8em; }
 .pin { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); gap: clamp(2rem, 5vw, 5rem); align-items: center; padding: 3rem 0; }

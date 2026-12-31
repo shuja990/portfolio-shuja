@@ -19,6 +19,7 @@ export function Stage() {
       const on = { passive: true, signal: stop.signal } as const
       const size = new ResizeObserver(() => stacks.resize())
       document.querySelectorAll("[data-app]").forEach((e) => size.observe(e))
+      size.observe(document.body)
       addEventListener("resize", () => stacks.resize(), on)
       clean = () => {
         stop.abort()
