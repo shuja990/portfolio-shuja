@@ -1,13 +1,10 @@
 "use client"
-import { useEffect, useRef } from "react"
+import { useEffect } from "react"
 import { canShow3D, isCalm } from "@/lib/device"
 
 /** Starts the one 3D canvas of the page. It never takes a click. */
 export function Stage() {
-  const home = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const own = home.current
-    if (!own) return
     let clean = () => {}
     let gone = false
     const load = async () => {
@@ -16,12 +13,12 @@ export function Stage() {
         const { Layers } = await import("@/three/layers")
         await document.fonts.ready
         if (gone) return
-        // Made by hand, because it moves around in the page.
-        const c = document.createElement("canvas")
-        c.className = "stage"
-        c.setAttribute("aria-hidden", "true")
-        own.append(c)
-        const stage = new Layers(c, own, isCalm(), () => clean())
+        // Hidden: it only draws the pictures that stand in the page.
+        const test = "OffscreenCanvas" in window && "ImageBitmapRenderingContext" in window && new OffscreenCanvas(1, 1).getContext("webgl2")
+        const direct = !!test
+        if (test) test.getExtension("WEBGL_lose_context")?.loseContext()
+        const c = direct ? new OffscreenCanvas(1, 1) : document.createElement("canvas")
+        const stage = new Layers(c, isCalm(), () => clean())
         const stop = new AbortController()
         const on = { passive: true, signal: stop.signal } as const
         const root = document.documentElement
@@ -77,5 +74,5 @@ export function Stage() {
       clean()
     }
   }, [])
-  return <div ref={home} />
+  return null
 }
